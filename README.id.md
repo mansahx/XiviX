@@ -12,6 +12,18 @@
 ![Media3](https://img.shields.io/badge/Media3-ExoPlayer%201.6.1-0E131E?style=for-the-badge&color=102242)
 ![License](https://img.shields.io/badge/License-MIT-3B82F6?style=for-the-badge)
 
+<p>
+  <a href="https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk">
+    <img src="https://img.shields.io/badge/Unduh-XiviX.apk-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Unduh XiviX APK" />
+  </a>
+  <a href="https://github.com/mansahx/XiviX/releases/latest">
+    <img src="https://img.shields.io/github/v/release/mansahx/XiviX?label=Rilis%20Terbaru&style=for-the-badge&color=102242&labelColor=0E131E" alt="Rilis Terbaru" />
+  </a>
+  <a href="https://github.com/mansahx/XiviX/releases">
+    <img src="https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Unduhan&style=for-the-badge&color=161E2E&labelColor=0E131E" alt="Total Unduhan" />
+  </a>
+</p>
+
 </div>
 
 ---
@@ -24,6 +36,22 @@
 ## Gambaran Umum
 
 **XiviX Music** adalah aplikasi pemutar musik Android native yang dibangun dari awal menggunakan **Kotlin**, **Jetpack Compose**, dan **AndroidX Media3**. Mengusung identitas visual editorial orisinal **Midnight Black & Sapphire Blue**, XiviX dirancang agar tetap bersih, tajam, nyaman dipandang di layar OLED, serta mendukung streaming musik, lirik live tersinkronisasi, dan unduhan lagu offline tanpa pelacakan atau iklan.
+
+---
+
+## Unduh & Cara Install
+
+Unduh file APK siap pakai langsung dari [GitHub Releases](https://github.com/mansahx/XiviX/releases/latest):
+
+| File | Rilis | Sistem | Tautan Langsung |
+| :--- | :--- | :--- | :--- |
+| **`XiviX.apk`** | `XiviX 1.0` (`Latest`) | Android 8.0+ (API 26+) | [Unduh XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk) |
+
+### Langkah Instalasi
+1. Ketuk **[Unduh XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk)** di HP Android Anda (atau buka halaman [Releases](https://github.com/mansahx/XiviX/releases)).
+2. Buka file `.apk` yang selesai diunduh.
+3. Jika diminta, aktifkan izin **Install aplikasi dari sumber tidak dikenal** untuk browser/file manager Anda.
+4. Ketuk **Install** lalu buka aplikasi **XiviX**.
 
 ---
 

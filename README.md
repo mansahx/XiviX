@@ -12,6 +12,18 @@
 ![Media3](https://img.shields.io/badge/Media3-ExoPlayer%201.6.1-0E131E?style=for-the-badge&color=102242)
 ![License](https://img.shields.io/badge/License-MIT-3B82F6?style=for-the-badge)
 
+<p>
+  <a href="https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk">
+    <img src="https://img.shields.io/badge/Download-XiviX.apk-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download XiviX APK" />
+  </a>
+  <a href="https://github.com/mansahx/XiviX/releases/latest">
+    <img src="https://img.shields.io/github/v/release/mansahx/XiviX?label=Latest%20Release&style=for-the-badge&color=102242&labelColor=0E131E" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/mansahx/XiviX/releases">
+    <img src="https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Downloads&style=for-the-badge&color=161E2E&labelColor=0E131E" alt="Total Downloads" />
+  </a>
+</p>
+
 </div>
 
 ---
@@ -24,6 +36,22 @@
 ## Overview
 
 **XiviX Music** is a native Android music streaming and offline playback client built from the ground up with **Kotlin**, **Jetpack Compose**, and **AndroidX Media3**. Designed around an original **Midnight Black & Sapphire Blue** editorial visual system, XiviX focuses on crisp typography, clean visual hierarchy, fluid background playback, live synced lyrics, and true offline track downloads — all packed into a lightweight, privacy-friendly app with zero telemetry.
+
+---
+
+## Download & Installation
+
+Get the latest pre-built APK directly from [GitHub Releases](https://github.com/mansahx/XiviX/releases/latest):
+
+| File | Release | Platform | Direct Link |
+| :--- | :--- | :--- | :--- |
+| **`XiviX.apk`** | `XiviX 1.0` (`Latest`) | Android 8.0+ (API 26+) | [Download XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk) |
+
+### How to Install
+1. Tap **[Download XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk)** on your Android device (or browse [Releases](https://github.com/mansahx/XiviX/releases)).
+2. Open the downloaded `.apk` file.
+3. If prompted, enable **Install unknown apps** for your browser or file manager.
+4. Tap **Install** and launch **XiviX**.
 
 ---
 
