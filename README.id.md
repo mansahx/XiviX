@@ -1,248 +1,117 @@
 <div align="center">
 
+<img src="docs/assets/banner.jpg" alt="Banner XiviX Music" width="100%" />
+
 # XiviX Music
 
-**Pemutar Musik Android Minimalis Bernuansa Midnight Black & Sapphire Blue**
+Pemutar musik Android minimalis yang dibangun dengan Kotlin dan Jetpack Compose.
 
 [English](README.md) | **Bahasa Indonesia**
 
-![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-0E131E?style=for-the-badge&logo=android&logoColor=4F9CFF)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-0E131E?style=for-the-badge&logo=kotlin&logoColor=4F9CFF)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-0E131E?style=for-the-badge&logo=jetpackcompose&logoColor=4F9CFF)
-![Media3](https://img.shields.io/badge/Media3-ExoPlayer%201.6.1-0E131E?style=for-the-badge&color=102242)
-![License](https://img.shields.io/badge/License-MIT-3B82F6?style=for-the-badge)
-
-<p>
-  <a href="https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk">
-    <img src="https://img.shields.io/badge/Unduh-XiviX.apk-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Unduh XiviX APK" />
-  </a>
-  <a href="https://github.com/mansahx/XiviX/releases/latest">
-    <img src="https://img.shields.io/github/v/release/mansahx/XiviX?label=Rilis%20Terbaru&style=for-the-badge&color=102242&labelColor=0E131E" alt="Rilis Terbaru" />
-  </a>
-  <a href="https://github.com/mansahx/XiviX/releases">
-    <img src="https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Unduhan&style=for-the-badge&color=161E2E&labelColor=0E131E" alt="Total Unduhan" />
-  </a>
-</p>
+[![Rilis Terbaru](https://img.shields.io/github/v/release/mansahx/XiviX?label=Rilis&style=flat-square&color=3B82F6)](https://github.com/mansahx/XiviX/releases/latest)
+[![Unduhan](https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Unduhan&style=flat-square&color=1E293B)](https://github.com/mansahx/XiviX/releases)
+[![Lisensi](https://img.shields.io/badge/Lisensi-MIT-1E293B?style=flat-square)](LICENSE)
 
 </div>
 
----
+## Tentang
 
-> **Catatan Proyek Pribadi:**  
-> **XiviX** adalah proyek hobi pribadi yang dibuat murni untuk bersenang-senang, belajar, dan pemakaian personal — **tidak untuk dibagikan ulang secara publik ataupun diperjualbelikan**.
+XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan Jetpack Compose (Material 3) dengan tema gelap hitam-biru. Aplikasi ini mendukung pencarian dan pemutaran audio dari YouTube Music melalui AndroidX Media3, lirik tersinkronisasi dan teks biasa dari LRCLIB, unduhan lagu lokal untuk pemutaran offline, serta pergantian bahasa Indonesia dan Inggris langsung di dalam aplikasi.
 
----
+## Pratinjau
 
-## Gambaran Umum
+<div align="center">
+  <img src="docs/assets/preview.jpg" alt="Pratinjau & Fitur XiviX" width="100%" />
+</div>
 
-**XiviX Music** adalah aplikasi pemutar musik Android native yang dibangun dari awal menggunakan **Kotlin**, **Jetpack Compose**, dan **AndroidX Media3**. Mengusung identitas visual editorial orisinal **Midnight Black & Sapphire Blue**, XiviX dirancang agar tetap bersih, tajam, nyaman dipandang di layar OLED, serta mendukung streaming musik, lirik live tersinkronisasi, dan unduhan lagu offline tanpa pelacakan atau iklan.
+## Fitur
 
----
+### Tampilan
+- Tema gelap hitam-biru Material 3 (`#06080D` / `#4F9CFF`), dengan opsi aksen dinamis dari warna sampul album.
+- Beranda dengan pintasan 2×2 (Disukai, Unduhan, Trending, Indonesia), filter mood, kartu Spotlight, carousel Putar Lagi, dan daftar Populer.
+- Pencarian dengan saran langsung YouTube Music, riwayat pencarian, filter kategori (Semua, Lagu, Video, Album), dan Hasil Teratas.
+- Tata letak Now Playing layar penuh (*full-bleed*) atau berbingkai (dapat diubah di Pengaturan) serta bilah mini player.
+- Pergantian bahasa Indonesia dan Inggris langsung di dalam aplikasi tanpa perlu restart.
 
-## Unduh & Cara Install
+### Pemutaran
+- Pemutaran audio di latar belakang menggunakan AndroidX Media3 (`ExoPlayer` + `MediaSessionService`) lengkap dengan notifikasi media dan pengelolaan fokus audio.
+- Pengelolaan antrean putar: putar berikutnya, tambah ke antrean, ubah urutan, hapus item, bersihkan antrean, acak, dan ulangi (Mati / Semua / Satu).
+- Opsi radio otomatis yang menambahkan lagu terkait dari YouTube Music ke antrean.
+- Lirik tersinkronisasi (`.lrc`) dan teks biasa dari LRCLIB dengan pratinjau baris aktif serta ketuk baris untuk melompat ke detik lagu.
+- Resolusi stream multi-klien lewat TubeX (dengan fallback NewPipeExtractor), streaming HTTP *bounded-range* 512 KB, dan coba ulang otomatis saat HTTP 403/410/404.
 
-Unduh file APK siap pakai langsung dari [GitHub Releases](https://github.com/mansahx/XiviX/releases/latest):
+### Offline & Pustaka
+- Unduh lagu ke penyimpanan privat aplikasi dengan indikator progres dan pemutaran otomatis dari file lokal saat tersedia.
+- Tampilan Pustaka untuk Semua, Disukai, Terunduh, Playlist, Top 50, Album, Artis, dan Terbaru.
+- Playlist lokal (buat, tambah lagu, putar, acak, hapus) dan pencatatan jumlah putar lokal untuk Top 50.
+- Kontrol penyimpanan di Pengaturan untuk melihat pemakaian ruang offline, menghapus semua unduhan, atau menghapus riwayat pencarian.
 
-| File | Rilis | Sistem | Tautan Langsung |
-| :--- | :--- | :--- | :--- |
-| **`XiviX.apk`** | `XiviX 1.0` (`Latest`) | Android 8.0+ (API 26+) | [Unduh XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk) |
+## Unduh & Pasang
 
-### Langkah Instalasi
-1. Ketuk **[Unduh XiviX.apk](https://github.com/mansahx/XiviX/releases/download/XiviX/XiviX.apk)** di HP Android Anda (atau buka halaman [Releases](https://github.com/mansahx/XiviX/releases)).
-2. Buka file `.apk` yang selesai diunduh.
-3. Jika diminta, aktifkan izin **Install aplikasi dari sumber tidak dikenal** untuk browser/file manager Anda.
-4. Ketuk **Install** lalu buka aplikasi **XiviX**.
+Membutuhkan **Android 8.0 (API 26) atau lebih baru**.
 
----
+1. Unduh APK terbaru dari [GitHub Releases](https://github.com/mansahx/XiviX/releases).
+2. Buka file `.apk` yang telah diunduh di perangkat Anda.
+3. Aktifkan izin **Install aplikasi tidak dikenal** untuk browser atau pengelola file jika diminta.
+4. Ketuk **Pasang**.
 
-## Bahasa Desain
-
-Alih-alih memakai warna yang terlalu ramai atau tampilan penuh kartu bertumpuk, XiviX memfokuskan kontras yang tenang, elegan, dan modern:
-
-| Peran Warna | Kode Hex | Penggunaan |
-| :--- | :--- | :--- |
-| **Obsidian Pitch Black** | `#06080D` | Latar utama aplikasi & bilah navigasi bawah |
-| **Midnight Slate** | `#0E131E` | Kartu editorial, spotlight & grup pengaturan |
-| **Elevated Slate** | `#161E2E` | Mini player, kotak pencarian & permukaan aktif |
-| **Sapphire Blue** | `#4F9CFF` | Aksen utama, tab aktif, garis progres & highlight |
-| **Midnight Cobalt** | `#102242` | Sorotan baris lagu aktif & kontainer halus |
-| **Ice Blue** | `#93C5FD` | Aksen sekunder lembut |
-
-Tersedia juga opsi **Aksen Dinamis Cover Album** di menu **Pengaturan** apabila Anda ingin nuansa biru-hitam aplikasi ikut beradaptasi secara halus dengan warna sampul lagu yang sedang diputar.
-
----
-
-## Fitur Lengkap
-
-### 1. Beranda Editorial yang Fresh
-- **Grid Pintasan 2×2:** Akses cepat ke *Disukai*, *Unduhan Offline*, *Trending Hits*, dan *Hits Indonesia* langsung di bagian atas layar.
-- **Filter Mood & Genre:** Pilihan cepat untuk *Trending*, *Indonesia*, *Pop*, *Lo-Fi*, *Santai*, *Rock*, *Anime*, dan *Jazz*.
-- **Kartu Spotlight (*Pilihan Untukmu*):** Kartu horizontal bergaya editorial dengan sampul besar, tombol simpan (`+`), dan tombol putar instan.
-- **Carousel *Putar Lagi*:** Deretan sampul album kotak untuk melanjutkan lagu yang baru diputar beserta rekomendasi pilihan.
-- **Daftar *Sedang Populer*:** Daftar lagu bersih dengan garis pemisah tipis, penanda status offline, dan menu opsi cepat.
-
-### 2. Pencarian Cerdas & Rekomendasi Real-Time
-- **Saran Pencarian Live:** Autocomplete langsung dari endpoint `get_search_suggestions` YouTube Music saat Anda mengetik, lengkap dengan rekomendasi lagu yang bisa langsung diputar.
-- **Riwayat Pencarian Interaktif:** Ketuk riwayat untuk mencari ulang, ketuk `↖` untuk mengisi kotak pencarian, hapus satu per satu, atau bersihkan seluruh riwayat dari Pengaturan.
-- **Filter Kategori:** Saring hasil pencarian berdasarkan **Semua**, **Lagu**, **Video**, dan **Album**, disertai kartu **Hasil Teratas**.
-
-### 3. Pemutar Sinematik & Lirik Live Tersinkronisasi
-- **Mode Layar Penuh (*Full-Bleed*):** Sampul album tampil penuh dari ujung ke ujung dengan gradasi gelap elegan (dapat diubah ke mode berbingkai di Pengaturan).
-- **Scrubber Minimalis:** Bilah durasi tipis dengan penunjuk waktu berjalan (`0:09`) dan sisa waktu (`-4:27`).
-- **Lirik Live (LRCLIB):** Otomatis mengambil lirik tersinkronisasi (`.lrc`) maupun lirik teks dari `lrclib.net`. Baris lirik aktif muncul langsung di atas judul lagu, serta kartu **Lirik** di bagian bawah bisa diperluas (ketuk baris lirik mana pun untuk langsung melompat ke detik tersebut).
-- **Pemutaran Latar Belakang Penuh:** Berjalan di `MediaSessionService` lengkap dengan kontrol notifikasi, layar kunci, *shuffle*, *repeat* (Mati / Semua / Satu), dan **Antrean Putar** yang urutannya bisa diatur naik/turun.
-
-### 4. Unduhan Lagu Offline
-- **Unduh Sekali Ketuk:** Unduh lagu lewat menu `⋮` pada setiap baris lagu atau langsung dari tombol **Unduh** di layar *Now Playing* lengkap dengan persentase progres.
-- **Downloader Chunk 512 KB:** Mengunduh audio per potongan 512 KB ke penyimpanan privat aplikasi (`filesDir/downloads/`) dengan penulisan file sementara (`.tmp`) yang aman agar file tidak rusak jika koneksi terputus.
-- **Pemutaran Offline-First:** Jika file lagu sudah terunduh, `AuraPlaybackService` otomatis memutarnya langsung dari memori lokal (`file://`) secara instan meskipun tanpa koneksi internet.
-- **Manajemen Penyimpanan:** Pantau jumlah lagu offline dan total ukuran penyimpanan (MB), hapus satu lagu, atau bersihkan semua unduhan lewat Pengaturan.
-
-### 5. Pustaka & Playlist Lokal
-- **Navigasi Kategori Rapi:** Beralih cepat antara *Semua*, *Disukai*, *Terunduh*, *Playlist*, *Top 50 Saya*, *Album*, *Artis*, dan *Terbaru*.
-- **Playlist Kustom:** Buat playlist lokal sebanyak yang Anda mau, tambahkan lagu dari layar mana saja, lalu putar semua atau acak.
-- **Top 50 Saya:** Menghitung otomatis lagu yang paling sering Anda dengarkan secara lokal.
-
-### 6. Pengaturan Dua Bahasa (Indonesia & English)
-- **Ganti Bahasa Instan:** Beralih antara **Bahasa Indonesia** dan **English** kapan saja melalui layar **Pengaturan** — seluruh teks aplikasi langsung berubah tanpa perlu restart.
-- **Kontrol Lengkap:** Atur *Aksen Dinamis Cover Album*, *Pemutar Layar Penuh Sinematik*, *Radio Otomatis*, hingga pembersihan unduhan & riwayat.
-
----
-
-## Cara Kerja Mesin Audio
-
-XiviX memakai alur resolusi berlapis untuk menjaga pemutaran tetap lancar dan meminimalkan error HTTP 403 dari CDN YouTube:
-
-```text
-Pengguna mengetuk Putar
-   │
-   ├─► 1. Cek File Offline Lokal (TrackDownloadManager)
-   │       └─ File sudah ada di perangkat? ──► Putar langsung via file:// (0ms, 100% Offline)
-   │
-   └─► 2. Resolusi Stream Online (StreamResolver + TubeX)
-           ├─ Ambil & simpan visitorData segar dari YouTube Music
-           ├─ Buat BotGuard PoToken langsung di perangkat (headless WebView)
-           ├─ Dekripsi signature & n-parameter menggunakan solver EJS AST
-           ├─ Uji byte awal + byte akhir untuk menyaring stream terpotong / 403
-           └─ Streaming via BoundedRangeDataSource 512 KB + User-Agent klien yang sesuai
-                   └─ Jika tetap terkena HTTP 403/410: tandai klien gagal, rotasi sesi & coba ulang otomatis (maks 3×)
-```
-
----
-
-## Struktur Proyek
-
-```text
-app/src/main/java/com/auramusic/app/
-├── AuraMusicApplication.kt             # Inisialisasi aplikasi, prewarm TubeX & download manager
-├── MainActivity.kt                     # Activity edge-to-edge & izin notifikasi Android 13+
-├── data/
-│   ├── download/
-│   │   └── TrackDownloadManager.kt     # Pengunduh audio offline 512 KB & pengelola file lokal
-│   ├── model/
-│   │   └── Track.kt                    # Model Track, DownloadedTrack, LocalPlaylist, PlayStat, SearchFilter
-│   ├── network/
-│   │   ├── LyricsClient.kt             # Pengambil & parser lirik tersinkronisasi LRCLIB (.lrc)
-│   │   ├── OkHttpDownloader.kt         # OkHttpClient bersama & adaptor Downloader NewPipe
-│   │   ├── StreamResolver.kt           # Resolver multi-klien TubeX + PoToken + probe validasi stream
-│   │   └── YouTubeMusicClient.kt       # Pencarian YTM InnerTube, saran live & radio lagu serupa
-│   └── storage/
-│       └── LocalLibraryStore.kt        # Penyimpanan JSON SharedPreferences untuk pustaka & pengaturan
-├── player/
-│   ├── AuraPlaybackService.kt          # Media3 MediaSessionService dengan offline-first & failover 403
-│   ├── BoundedRangeDataSource.kt       # DataSource pemecah request HTTP Range per 512 KB
-│   └── MusicPlayerController.kt        # Kontroler reaktif StateFlow di atas MediaController
-└── ui/
-    ├── AuraApp.kt                      # Kerangka utama, navigasi, overlay & pemilih playlist
-    ├── AuraViewModel.kt                # State management Beranda, Cari, Pustaka, Lirik & Pengaturan
-    ├── components/
-    │   └── ExpressivePlayerComponents.kt # XivixSeekBar, TrackRow, MiniPlayerBar, EqualizerBars
-    ├── i18n/
-    │   └── AppStrings.kt               # Kamus teks lengkap Indonesia & English + LocalStrings
-    ├── screens/
-    │   ├── HomeScreen.kt               # Pintasan 2×2, Spotlight, Putar Lagi & Sedang Populer
-    │   ├── SearchScreen.kt             # Saran live, riwayat, filter kategori & Hasil Teratas
-    │   ├── LibraryScreen.kt            # Koleksi, pengelola offline, playlist, album & Top 50
-    │   ├── NowPlayingSheet.kt          # Pemutar full-bleed/berbingkai & lembar lirik tersinkronisasi
-    │   ├── QueueSheet.kt               # Lembar antrean putar yang bisa diatur urutannya
-    │   └── SettingsScreen.kt           # Pengaturan bahasa, tampilan, pemutaran & penyimpanan
-    └── theme/
-        ├── AlbumColorExtractor.kt      # Ekstraktor warna sampul + palet bawaan Hitam & Biru
-        └── AuraTheme.kt                # Tema gelap Material 3, tipografi & provider bahasa
-```
-
----
-
-## Teknologi yang Digunakan
-
-| Kategori | Pustaka / Teknologi |
-| :--- | :--- |
-| **Bahasa Pemrograman** | Kotlin `2.2.21` (Target JVM 21) |
-| **Antarmuka (UI)** | Jetpack Compose (BOM `2025.05.00`) + Material 3 |
-| **Pemutar Audio** | AndroidX Media3 (`1.6.1` — ExoPlayer, Session, Extractor, OkHttp DataSource) |
-| **Ekstraksi Stream** | TubeX (`v1.0.0`) + fallback NewPipeExtractor (`v0.26.1`) |
-| **Jaringan & JSON** | OkHttp `4.12.0` + Ktor `3.4.0` + Kotlinx Serialization `1.8.1` |
-| **Gambar & Warna** | Coil 3 (`3.2.0`) + AndroidX Palette (`1.0.0`) |
-| **Lirik** | API Publik LRCLIB (`lrclib.net`) |
-| **Sistem Build** | Gradle Wrapper `9.1.0` + Android Gradle Plugin `8.13.0` |
-
----
-
-## Cara Build dari Source Code
+## Build dari Source
 
 ### Prasyarat
-- **JDK 21 atau lebih baru** (mendukung JDK 21 / 24)
-- **Android SDK Platform 36** (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`)
-- Variabel lingkungan `ANDROID_HOME` terpasang (atau tulis `sdk.dir` di `local.properties`)
+- JDK 21 atau lebih baru
+- Android SDK Platform 36 (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`)
+- Variabel `ANDROID_HOME` terpasang, atau `sdk.dir` diatur di `local.properties`
 
-### Clone & Build
-
-#### Windows (PowerShell)
-```powershell
-git clone https://github.com/mansahx/XiviX.git
-cd XiviX
-
-# Build APK Debug
-.\gradlew.bat assembleDebug --no-configuration-cache
-
-# Build APK Release (minify R8 + shrink resources)
-.\gradlew.bat assembleRelease --no-configuration-cache
-```
-
-#### Linux / macOS
+### Perintah Build
 ```bash
 git clone https://github.com/mansahx/XiviX.git
 cd XiviX
-chmod +x gradlew
 
-# Build APK Debug
+# APK Debug
 ./gradlew assembleDebug --no-configuration-cache
 
-# Build APK Release
+# APK Release (minify R8, saat ini ditandatangani dengan debug keystore)
 ./gradlew assembleRelease --no-configuration-cache
 ```
 
-### Lokasi Hasil APK
-- **Debug:** `app/build/outputs/apk/debug/app-debug.apk`
-- **Release:** `app/build/outputs/apk/release/app-release.apk`
+Di Windows PowerShell, gunakan `.\gradlew.bat` sebagai pengganti `./gradlew`.
 
-### Install ke Perangkat via ADB
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+File APK hasil build tersimpan di:
+- `app/build/outputs/apk/debug/app-debug.apk`
+- `app/build/outputs/apk/release/app-release.apk`
 
----
+## Kontribusi
 
-## Pemecahan Masalah
+Kontribusi dan laporan bug terbuka untuk siapa saja:
 
-- **Lagu pertama butuh 2–4 detik saat aplikasi baru dibuka:** Saat startup, *BotGuard PoToken WebView* melakukan *prewarm* di latar belakang. Setelah siap, lagu-lagu berikutnya akan mulai jauh lebih cepat.
-- **Error HTTP 403 pada lagu tertentu:** XiviX otomatis mencoba ulang hingga 3 kali dengan merotasi klien dan `visitorData`. Jika IP jaringan sedang dibatasi sementara oleh YouTube, coba alihkan Wi-Fi / data seluler atau tunggu beberapa saat.
-- **Lirik tidak muncul untuk lagu tertentu:** Lirik diambil dari `lrclib.net` berdasarkan judul dan artis. Unggahan remix, cover independen, atau mashup mungkin belum memiliki data di LRCLIB.
+1. Buat *issue* untuk melaporkan bug atau mengusulkan fitur.
+2. *Fork* repositori ini dan buat branch baru dari `main`.
+3. Pastikan perubahan berhasil di-build dengan `./gradlew assembleDebug --no-configuration-cache`.
+4. Ajukan *pull request*.
 
----
+## Privasi
 
-## Penafian & Lisensi
+- **YouTube / YouTube Music:** Kueri pencarian, saran langsung, lagu terkait, permintaan visitor ID, permintaan WebView BotGuard PoToken di perangkat, serta aliran audio terhubung langsung ke YouTube / YouTube Music (`music.youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`).
+- **LRCLIB:** Judul lagu dan nama artis dikirim ke `lrclib.net` untuk mengambil lirik.
+- **Sampul Album:** Gambar sampul dimuat langsung melalui HTTPS menggunakan Coil.
+- **Penyimpanan Lokal:** Lagu disukai, playlist, riwayat putar, jumlah putar, riwayat pencarian, pengaturan, dan file audio unduhan disimpan secara lokal di perangkat (`SharedPreferences` dan penyimpanan privat aplikasi). Tidak ada SDK analitik atau iklan yang disertakan di dalam aplikasi.
 
-- Proyek ini tidak berafiliasi dengan, disponsori oleh, atau terkait dengan Google LLC, YouTube, maupun YouTube Music.
-- Seluruh merek dagang, sampul album, dan konten audio merupakan milik pemegang hak masing-masing.
-- Dirilis di bawah [MIT License](LICENSE).
+## Penafian
+
+XiviX Music adalah proyek independen dan tidak berafiliasi dengan, didukung oleh, atau terkait dengan Google LLC, YouTube, maupun YouTube Music. Memutar atau mengunduh konten dari YouTube melalui klien pihak ketiga dapat melanggar Ketentuan Layanan YouTube. Pengguna bertanggung jawab penuh atas penggunaan aplikasi ini.
+
+## Lisensi
+
+Repositori ini saat ini menggunakan [MIT License](LICENSE).
+
+## Kredit
+
+- [TubeX](https://github.com/ViviMusicGroup/tubex) — resolusi stream YouTube, solver cipher EJS, dan helper PoToken di perangkat
+- [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) — fallback pencarian dan ekstraksi stream
+- [LRCLIB](https://lrclib.net) — API lirik tersinkronisasi dan teks biasa
+- [AndroidX Media3](https://developer.android.com/media/media3) — pemutaran ExoPlayer dan MediaSession
+- [Jetpack Compose & Material 3](https://developer.android.com/compose) — framework UI deklaratif
+- [OkHttp](https://square.github.io/okhttp/) & [Ktor](https://ktor.io/) — pustaka jaringan HTTP
+- [Coil](https://coil-kt.github.io/coil/) & [AndroidX Palette](https://developer.android.com/jetpack/androidx/releases/palette) — pemuatan gambar dan ekstraksi warna sampul
+- [Kotlinx Serialization & Coroutines](https://github.com/Kotlin) — parsing JSON dan konkurensi asinkron
+- [Timber](https://github.com/JakeWharton/timber) — logging
