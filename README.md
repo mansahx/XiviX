@@ -1,6 +1,10 @@
 # XiviX Music
 
-Modern Android music player built from scratch in **Kotlin** & **Jetpack Compose** with an original **Midnight Black & Sapphire Blue** editorial aesthetic.
+> **Note / Catatan:**  
+> Proyek ini adalah **proyek pribadi untuk bersenang-senang** (*personal project for fun*), **tidak untuk dibagikan ulang atau diperjualbelikan** (*not for redistribution or commercial sale*).  
+> **Code Copyright © 2026 mansahx.** All rights reserved.
+
+Modern Android music player built in **Kotlin** & **Jetpack Compose** with an original **Midnight Black & Sapphire Blue** editorial aesthetic.
 
 ## Features
 - **YouTube Music Streaming:** Search songs, videos, and albums with live YouTube Music suggestions, search history, and auto-play radio queue powered by Media3 ExoPlayer + TubeX (`v1.0.0`).
@@ -23,3 +27,9 @@ Modern Android music player built from scratch in **Kotlin** & **Jetpack Compose
 # Release APK (minified with R8)
 ./gradlew assembleRelease --no-configuration-cache
 ```
+
+---
+
+**Disclaimer & Copyright:**  
+Ini adalah proyek pribadi yang dibuat murni untuk bersenang-senang dan penggunaan personal, tidak untuk dibagikan secara publik ataupun diperjualbelikan.  
+Code Copyright © 2026 **mansahx**.
