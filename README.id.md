@@ -10,7 +10,7 @@ Pemutar musik Android minimalis yang dibangun dengan Kotlin dan Jetpack Compose.
 
 [![Rilis Terbaru](https://img.shields.io/github/v/release/mansahx/XiviX?label=Rilis&style=flat-square&color=3B82F6)](https://github.com/mansahx/XiviX/releases/latest)
 [![Unduhan](https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Unduhan&style=flat-square&color=1E293B)](https://github.com/mansahx/XiviX/releases)
-[![Lisensi](https://img.shields.io/badge/Lisensi-MIT-1E293B?style=flat-square)](LICENSE)
+[![Lisensi](https://img.shields.io/badge/Lisensi-GPL--3.0-1E293B?style=flat-square)](LICENSE)
 
 </div>
 
@@ -102,7 +102,7 @@ XiviX Music adalah proyek independen dan tidak berafiliasi dengan, didukung oleh
 
 ## Lisensi
 
-Repositori ini saat ini menggunakan [MIT License](LICENSE).
+Repositori ini menggunakan [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
 
 ## Kredit
 
