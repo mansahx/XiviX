@@ -16,7 +16,7 @@ Pemutar musik Android minimalis yang dibangun dengan Kotlin dan Jetpack Compose.
 
 ## Tentang
 
-XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan Jetpack Compose (Material 3) dengan tema gelap hitam-biru. Aplikasi ini mendukung pencarian dan pemutaran audio dari YouTube Music melalui AndroidX Media3, lirik tersinkronisasi dan teks biasa dari LRCLIB, unduhan lagu lokal untuk pemutaran offline, serta pergantian bahasa Indonesia dan Inggris langsung di dalam aplikasi.
+XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan Jetpack Compose (Material 3) dengan tema gelap hitam-biru. Aplikasi ini mendukung pencarian dan pemutaran audio dari YouTube Music melalui AndroidX Media3, lirik tersinkronisasi dan teks biasa dari LRCLIB, pengelolaan playlist serta statistik putar lokal, serta pergantian bahasa Indonesia dan Inggris langsung di dalam aplikasi.
 
 ## Pratinjau
 
@@ -28,7 +28,7 @@ XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan
 
 ### Tampilan
 - Tema gelap hitam-biru Material 3 (`#06080D` / `#4F9CFF`), dengan opsi aksen dinamis dari warna sampul album.
-- Beranda dengan pintasan 2×2 (Disukai, Unduhan, Trending, Indonesia), filter mood, kartu Spotlight, carousel Putar Lagi, dan daftar Populer.
+- Beranda dengan pintasan cepat 2×2, filter mood, kartu Spotlight, carousel Putar Lagi, dan daftar Populer.
 - Pencarian dengan kartu kategori Mood & Genre, saran langsung YouTube Music, riwayat pencarian, 6 filter kategori (Semua, Lagu, Video, Album, Artis, Playlist), hasil terkelompok dengan gulir tanpa batas (*pagination*), halaman detail Artis/Album/Playlist, serta toggle tampilan Daftar/Grid untuk Album.
 - Tata letak Now Playing layar penuh (*full-bleed*) atau berbingkai (dapat diubah di Pengaturan) serta bilah mini player.
 - Bahasa bawaan Inggris, dengan pergantian instan antara Inggris dan Bahasa Indonesia langsung di dalam aplikasi tanpa perlu restart.
@@ -41,11 +41,10 @@ XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan
 - Resolusi stream multi-klien lewat TubeX (dengan fallback NewPipeExtractor), *prefetch* lagu berikutnya, streaming HTTP *bounded-range* 512 KB, dan coba ulang otomatis saat HTTP 403/410/404.
 - Build rilis menyertakan ART Baseline Profile (`profileinstaller`) untuk waktu buka lebih cepat dan guliran lebih mulus.
 
-### Offline & Pustaka
-- Unduh lagu ke penyimpanan privat aplikasi dengan indikator progres, dukungan batal unduhan, verifikasi kelengkapan ukuran file, dan pemutaran otomatis dari file lokal saat tersedia.
-- Tampilan Pustaka untuk Semua, Disukai, Terunduh, Playlist, Top 50, Album (dengan toggle Daftar/Grid), Artis, dan Terbaru.
+### Pustaka
+- Tampilan Pustaka untuk Semua, Disukai, Playlist, Top 50, Album (dengan toggle Daftar/Grid), Artis, dan Terbaru.
 - Playlist lokal (buat, tambah lagu, putar, acak, hapus) dan pencatatan jumlah putar lokal untuk Top 50.
-- Kontrol penyimpanan di Pengaturan untuk melihat pemakaian ruang offline, menghapus semua unduhan, atau menghapus riwayat pencarian.
+- Kontrol data di Pengaturan untuk menghapus riwayat pencarian dan mengelola preferensi aplikasi lokal.
 
 ## Unduh & Pasang
 
@@ -99,13 +98,13 @@ Kontribusi dan laporan bug terbuka untuk siapa saja:
 - **YouTube / YouTube Music:** Kueri pencarian, saran langsung, lagu terkait, permintaan visitor ID, permintaan WebView BotGuard PoToken di perangkat, serta aliran audio terhubung langsung ke YouTube / YouTube Music (`music.youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`).
 - **LRCLIB:** Judul lagu, nama artis, dan durasi lagu dikirim ke `lrclib.net` untuk mengambil lirik.
 - **Sampul Album:** Gambar sampul dimuat langsung melalui HTTPS menggunakan Coil.
-- **Penyimpanan Lokal:** Lagu disukai, playlist, riwayat putar, jumlah putar, riwayat pencarian, pengaturan, dan file audio unduhan disimpan secara lokal di perangkat (`SharedPreferences` dan penyimpanan privat aplikasi). Tidak ada SDK analitik atau iklan yang disertakan di dalam aplikasi.
+- **Penyimpanan Lokal:** Lagu disukai, playlist, riwayat putar, jumlah putar, riwayat pencarian, dan pengaturan aplikasi disimpan secara lokal di perangkat (`SharedPreferences`). Tidak ada SDK analitik atau iklan yang disertakan di dalam aplikasi.
 
 ## Penafian
 
 Proyek ini dibuat semata-mata untuk belajar serta menguji dan mengukur sejauh mana kemampuan pengembangan aplikasi — belajar dan menguji *skill* adalah tujuan utamanya.
 
-XiviX Music adalah proyek independen dan tidak disponsori, berafiliasi, didanai, diotorisasi, maupun didukung oleh Google LLC, YouTube, YouTube Music, atau penyedia konten mana pun. Seluruh lagu, konten, dan merek dagang yang diakses melalui aplikasi ini tetap merupakan kekayaan intelektual pemiliknya masing-masing. Memutar atau mengunduh konten dari YouTube melalui klien pihak ketiga dapat melanggar Ketentuan Layanan YouTube. XiviX Music tidak bertanggung jawab atas segala pelanggaran hak cipta atau hak kekayaan intelektual lainnya yang mungkin timbul dari penggunaan lagu maupun konten yang tersedia melalui aplikasi ini.
+XiviX Music adalah proyek independen dan tidak disponsori, berafiliasi, didanai, diotorisasi, maupun didukung oleh Google LLC, YouTube, YouTube Music, atau penyedia konten mana pun. Seluruh lagu, konten, dan merek dagang yang diakses melalui aplikasi ini tetap merupakan kekayaan intelektual pemiliknya masing-masing. Memutar konten dari YouTube melalui klien pihak ketiga dapat melanggar Ketentuan Layanan YouTube. XiviX Music tidak bertanggung jawab atas segala pelanggaran hak cipta atau hak kekayaan intelektual lainnya yang mungkin timbul dari penggunaan lagu maupun konten yang tersedia melalui aplikasi ini.
 
 Perangkat lunak ini dirilis **"sebagaimana adanya" (*as-is*)**, tanpa jaminan, tanggung jawab, atau liabilitas dalam bentuk apa pun. Dalam keadaan apa pun, pembuat perangkat lunak ini tidak bertanggung jawab atas segala kerugian khusus, konsekuensial, insidental, atau tidak langsung (termasuk, tanpa batasan, kerugian finansial lainnya) yang timbul akibat penggunaan atau ketidakmampuan menggunakan produk ini, meskipun pembuat menyadari kemungkinan terjadinya kerugian atau cacat yang diketahui. Pengguna bertanggung jawab penuh atas penggunaan aplikasi ini.
 

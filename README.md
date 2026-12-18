@@ -16,7 +16,7 @@ A minimalist Android music player built with Kotlin and Jetpack Compose.
 
 ## About
 
-XiviX Music is an Android music client written in Kotlin and Jetpack Compose (Material 3) with a dark black-and-blue theme. It supports searching and streaming audio from YouTube Music via AndroidX Media3, fetching synced and plain lyrics from LRCLIB, downloading tracks for offline playback, and switching between English and Bahasa Indonesia in-app.
+XiviX Music is an Android music client written in Kotlin and Jetpack Compose (Material 3) with a dark black-and-blue theme. It supports searching and streaming audio from YouTube Music via AndroidX Media3, fetching synced and plain lyrics from LRCLIB, managing local playlists and listening stats, and switching between English and Bahasa Indonesia in-app.
 
 ## Preview
 
@@ -28,7 +28,7 @@ XiviX Music is an Android music client written in Kotlin and Jetpack Compose (Ma
 
 ### Interface
 - Dark black-and-blue Material 3 theme (`#06080D` / `#4F9CFF`), with an optional dynamic album accent extracted from cover art.
-- Home screen with 2×2 shortcuts (Liked, Downloads, Trending, Indonesia), mood filters, Spotlight card, Jump Back In carousel, and Popular list.
+- Home screen with quick 2×2 shortcuts, mood filters, Spotlight card, Jump Back In carousel, and Popular list.
 - Search with Mood & Genre browse cards, live YouTube Music suggestions, search history, 6 category filters (All, Songs, Videos, Albums, Artists, Playlists), grouped results with infinite scroll, Artist/Album/Playlist detail pages, and List/Grid view toggle for Albums.
 - Full-bleed or framed Now Playing layout (toggleable in Settings) and persistent mini player bar.
 - Defaults to English, with instant in-app switching between English and Bahasa Indonesia without restarting.
@@ -41,11 +41,10 @@ XiviX Music is an Android music client written in Kotlin and Jetpack Compose (Ma
 - Multi-client stream resolution via TubeX (with NewPipeExtractor fallback), next-track prefetching, 512 KB bounded-range HTTP streaming, and automatic retry on HTTP 403/410/404.
 - Release builds ship with an ART Baseline Profile (`profileinstaller`) for faster cold startup and smoother scrolling.
 
-### Offline & Library
-- Download tracks to private app storage with progress tracking, cancel support, file-size completeness verification, and automatic offline-first playback.
-- Library views for All, Liked, Downloaded, Playlists, Top 50, Albums (with List/Grid toggle), Artists, and Recent.
+### Library
+- Library views for All, Liked, Playlists, Top 50, Albums (with List/Grid toggle), Artists, and Recent.
 - Local playlists (create, add tracks, play, shuffle, delete) and local play-count tracking for Top 50.
-- Storage controls in Settings to inspect offline usage, clear all downloads, or clear search history.
+- Data controls in Settings to clear search history and manage local app preferences.
 
 ## Download & Install
 
@@ -99,13 +98,13 @@ Contributions and bug reports are welcome:
 - **YouTube / YouTube Music:** Search queries, live suggestions, related tracks, visitor ID requests, on-device BotGuard PoToken WebView requests, and audio streams connect directly to YouTube / YouTube Music (`music.youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`).
 - **LRCLIB:** Track title, artist name, and track duration are sent to `lrclib.net` to retrieve lyrics.
 - **Artwork:** Cover images are fetched directly over HTTPS via Coil.
-- **Local storage:** Liked songs, playlists, recent tracks, play counts, search history, settings, and downloaded audio files are stored locally on the device (`SharedPreferences` and app private storage). No analytics or advertising SDKs are included in the app.
+- **Local storage:** Liked songs, playlists, recent tracks, play counts, search history, and app settings are stored locally on the device (`SharedPreferences`). No analytics or advertising SDKs are included in the app.
 
 ## Disclaimer
 
 This project was created strictly for learning and to test and measure personal development skills — learning and skill benchmarking are its sole intentions.
 
-XiviX Music is an independent project and is not sponsored by, affiliated with, funded by, authorized, or endorsed by Google LLC, YouTube, YouTube Music, or any content provider. All songs, content, and trademarks accessed through this app remain the intellectual property of their respective owners. Streaming or downloading content from YouTube using third-party clients may violate YouTube's Terms of Service. XiviX Music is not responsible for any infringement of copyright or other intellectual property rights that may result from the use of songs or other content available through this app.
+XiviX Music is an independent project and is not sponsored by, affiliated with, funded by, authorized, or endorsed by Google LLC, YouTube, YouTube Music, or any content provider. All songs, content, and trademarks accessed through this app remain the intellectual property of their respective owners. Streaming content from YouTube using third-party clients may violate YouTube's Terms of Service. XiviX Music is not responsible for any infringement of copyright or other intellectual property rights that may result from the use of songs or other content available through this app.
 
 This software is released **"as-is"**, without any warranty, responsibility, or liability. In no event shall the author of this software be liable for any special, consequential, incidental, or indirect damages whatsoever (including, without limitation, any other pecuniary loss) arising out of the use of or inability to use this product, even if the author is aware of the possibility of such damages or known defects. You are solely responsible for how you use this application.
 
