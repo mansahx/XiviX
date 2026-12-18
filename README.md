@@ -8,9 +8,9 @@ A minimalist Android music player built with Kotlin and Jetpack Compose.
 
 **English** | [Bahasa Indonesia](README.id.md)
 
-[![Latest Release](https://img.shields.io/github/v/release/mansahx/XiviX?label=Release&style=flat-square&color=3B82F6)](https://github.com/mansahx/XiviX/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Downloads&style=flat-square&color=1E293B)](https://github.com/mansahx/XiviX/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-1E293B?style=flat-square)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3B82F6?style=flat-square)](app/build.gradle.kts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-1E293B?style=flat-square)](app/build.gradle.kts)
 
 </div>
 
@@ -45,15 +45,6 @@ XiviX Music is an Android music client written in Kotlin and Jetpack Compose (Ma
 - Library views for All, Liked, Playlists, Top 50, Albums (with List/Grid toggle), Artists, and Recent.
 - Local playlists (create, add tracks, play, shuffle, delete) and local play-count tracking for Top 50.
 - Data controls in Settings to clear search history and manage local app preferences.
-
-## Download & Install
-
-Requires **Android 8.0 (API 26) or higher**.
-
-1. Download the latest APK from [GitHub Releases](https://github.com/mansahx/XiviX/releases).
-2. Open the downloaded `.apk` file on your device.
-3. Allow **Install unknown apps** for your browser or file manager if prompted.
-4. Tap **Install**.
 
 ## Build from Source
 

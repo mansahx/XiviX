@@ -8,9 +8,9 @@ Pemutar musik Android minimalis yang dibangun dengan Kotlin dan Jetpack Compose.
 
 [English](README.md) | **Bahasa Indonesia**
 
-[![Rilis Terbaru](https://img.shields.io/github/v/release/mansahx/XiviX?label=Rilis&style=flat-square&color=3B82F6)](https://github.com/mansahx/XiviX/releases/latest)
-[![Unduhan](https://img.shields.io/github/downloads/mansahx/XiviX/total?label=Unduhan&style=flat-square&color=1E293B)](https://github.com/mansahx/XiviX/releases)
 [![Lisensi](https://img.shields.io/badge/Lisensi-GPL--3.0-1E293B?style=flat-square)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3B82F6?style=flat-square)](app/build.gradle.kts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-1E293B?style=flat-square)](app/build.gradle.kts)
 
 </div>
 
@@ -45,15 +45,6 @@ XiviX Music adalah aplikasi pemutar musik Android yang ditulis dengan Kotlin dan
 - Tampilan Pustaka untuk Semua, Disukai, Playlist, Top 50, Album (dengan toggle Daftar/Grid), Artis, dan Terbaru.
 - Playlist lokal (buat, tambah lagu, putar, acak, hapus) dan pencatatan jumlah putar lokal untuk Top 50.
 - Kontrol data di Pengaturan untuk menghapus riwayat pencarian dan mengelola preferensi aplikasi lokal.
-
-## Unduh & Pasang
-
-Membutuhkan **Android 8.0 (API 26) atau lebih baru**.
-
-1. Unduh APK terbaru dari [GitHub Releases](https://github.com/mansahx/XiviX/releases).
-2. Buka file `.apk` yang telah diunduh di perangkat Anda.
-3. Aktifkan izin **Install aplikasi tidak dikenal** untuk browser atau pengelola file jika diminta.
-4. Ketuk **Pasang**.
 
 ## Build dari Source
 
