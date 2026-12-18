@@ -1,0 +1,19 @@
+# Baseline Profile rules for XiviX Music startup, scrolling, and audio playback
+HSPLcom/auramusic/app/AuraMusicApplication;->**(**)**
+HSPLcom/auramusic/app/MainActivity;->**(**)**
+HSPLcom/auramusic/app/ui/AuraAppKt;->**(**)**
+HSPLcom/auramusic/app/ui/AuraViewModel;->**(**)**
+HSPLcom/auramusic/app/ui/components/ExpressivePlayerComponentsKt;->**(**)**
+HSPLcom/auramusic/app/ui/screens/HomeScreenKt;->**(**)**
+HSPLcom/auramusic/app/ui/screens/SearchScreenKt;->**(**)**
+HSPLcom/auramusic/app/ui/screens/LibraryScreenKt;->**(**)**
+HSPLcom/auramusic/app/ui/screens/NowPlayingSheetKt;->**(**)**
+HSPLcom/auramusic/app/ui/theme/AuraThemeKt;->**(**)**
+HSPLcom/auramusic/app/player/AuraPlaybackService;->**(**)**
+HSPLcom/auramusic/app/player/BoundedRangeDataSource;->**(**)**
+HSPLcom/auramusic/app/player/MusicPlayerController;->**(**)**
+HSPLcom/auramusic/app/data/storage/LocalLibraryStore;->**(**)**
+Landroidx/compose/runtime/**;
+Landroidx/compose/foundation/lazy/**;
+Landroidx/media3/exoplayer/**;
+

@@ -5,9 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.auramusic.app.AuraMusicApplication
 import com.auramusic.app.data.download.DownloadItemState
+import com.auramusic.app.data.download.DownloadOutcome
+import com.auramusic.app.data.model.BrowseDetailResult
 import com.auramusic.app.data.model.DownloadedTrack
+import com.auramusic.app.data.model.GroupedSearchResult
 import com.auramusic.app.data.model.LocalPlaylist
 import com.auramusic.app.data.model.PlayStat
+import com.auramusic.app.data.model.PlaybackProgress
+import com.auramusic.app.data.model.SearchBrowseItem
 import com.auramusic.app.data.model.SearchFilter
 import com.auramusic.app.data.model.Track
 import com.auramusic.app.data.network.LyricsClient
@@ -64,15 +69,22 @@ data class SearchUiState(
     val query: String = "",
     val isEditing: Boolean = true,
     val selectedFilter: SearchFilter = SearchFilter.ALL,
-    val topResult: Track? = null,
-    val results: List<Track> = emptyList(),
+    val groupedResult: GroupedSearchResult = GroupedSearchResult(),
+    val albumGridMode: Boolean = false,
+    val activeBrowseDetail: BrowseDetailResult? = null,
+    val isLoadingBrowseDetail: Boolean = false,
     val suggestions: List<String> = emptyList(),
     val recommendedTracks: List<Track> = emptyList(),
     val recentSearches: List<String> = emptyList(),
     val isSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val canLoadMore: Boolean = false,
     val isLoadingSuggestions: Boolean = false,
     val error: String? = null
-)
+) {
+    val hasResults: Boolean
+        get() = !groupedResult.isEmpty
+}
 
 data class LibraryUiState(
     val favorites: List<Track> = emptyList(),
@@ -107,7 +119,7 @@ data class LyricsUiState(
 )
 
 data class AppSettingsState(
-    val language: AppLanguage = AppLanguage.INDONESIAN,
+    val language: AppLanguage = AppLanguage.ENGLISH,
     val dynamicAlbumTheme: Boolean = false,
     val fullBleedPlayer: Boolean = true,
     val autoPlayRadio: Boolean = true
@@ -124,6 +136,7 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     val playbackState: StateFlow<PlaybackUiState> = playerController.state
+    val playbackProgress: StateFlow<PlaybackProgress> = playerController.progress
     val downloadStates: StateFlow<Map<String, DownloadItemState>> = downloadManager.states
 
     private val _settings = MutableStateFlow(
@@ -166,8 +179,11 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
 
     private var homeJob: Job? = null
     private var searchJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var browseJob: Job? = null
     private var suggestJob: Job? = null
     private var lyricsJob: Job? = null
+    private var allFilterSongsSeeded: Boolean = false
 
     private val s get() = stringsFor(_settings.value.language)
 
@@ -210,7 +226,12 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {
             _lyricsState.value = LyricsUiState(trackId = track.id, isLoading = true)
-            val fetched = LyricsClient.fetchLyrics(track.id, track.title, track.artist)
+            val fetched = LyricsClient.fetchLyrics(
+                trackId = track.id,
+                title = track.title,
+                artist = track.artist,
+                durationSeconds = track.durationSeconds
+            )
             _lyricsState.value = LyricsUiState(trackId = track.id, lyrics = fetched, isLoading = false)
         }
     }
@@ -242,11 +263,11 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
                         error = if (list.isEmpty()) s.noTracksFound else null
                     )
                 }
-            }.onFailure { err ->
+            }.onFailure {
                 _homeState.update {
                     it.copy(
                         isLoading = false,
-                        error = err.localizedMessage ?: s.noTracksFound
+                        error = s.noTracksFound
                     )
                 }
             }
@@ -262,19 +283,37 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun exitSearchEditMode() {
-        if (_searchState.value.results.isNotEmpty() || _searchState.value.topResult != null) {
+        val st = _searchState.value
+        if (st.hasResults && st.query.isNotBlank()) {
             _searchState.update { it.copy(isEditing = false) }
         }
     }
 
     fun updateSearchQuery(query: String) {
-        _searchState.update { it.copy(query = query, isEditing = true) }
         if (query.trim().isEmpty()) {
             suggestJob?.cancel()
+            searchJob?.cancel()
+            loadMoreJob?.cancel()
+            browseJob?.cancel()
+            allFilterSongsSeeded = false
             _searchState.update {
-                it.copy(suggestions = emptyList(), recommendedTracks = emptyList(), isLoadingSuggestions = false)
+                it.copy(
+                    query = query,
+                    isEditing = true,
+                    groupedResult = GroupedSearchResult(),
+                    activeBrowseDetail = null,
+                    isLoadingBrowseDetail = false,
+                    suggestions = emptyList(),
+                    recommendedTracks = emptyList(),
+                    isSearching = false,
+                    isLoadingMore = false,
+                    canLoadMore = false,
+                    isLoadingSuggestions = false,
+                    error = null
+                )
             }
         } else {
+            _searchState.update { it.copy(query = query, isEditing = true) }
             fetchSuggestionsDebounced(query)
         }
     }
@@ -316,39 +355,123 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
         store.saveRecentSearches(updatedRecent)
 
         searchJob?.cancel()
+        loadMoreJob?.cancel()
+        browseJob?.cancel()
+        allFilterSongsSeeded = false
         searchJob = viewModelScope.launch {
             _searchState.update {
                 it.copy(
                     query = query,
                     selectedFilter = filter,
                     isEditing = false,
+                    activeBrowseDetail = null,
+                    isLoadingBrowseDetail = false,
                     recentSearches = updatedRecent,
                     isSearching = true,
+                    isLoadingMore = false,
+                    canLoadMore = false,
                     error = null
                 )
             }
             runCatching {
-                YouTubeMusicClient.searchSongs(query, filter, useCache = false)
-            }.onSuccess { list ->
-                val top = list.firstOrNull()
-                val rest = if (list.size > 1) list.drop(1) else list
+                YouTubeMusicClient.searchGrouped(query, filter)
+            }.onSuccess { grouped ->
+                val canMore = grouped.continuationToken != null ||
+                    (filter == SearchFilter.ALL && !grouped.isEmpty)
                 _searchState.update {
                     it.copy(
-                        topResult = top,
-                        results = rest,
+                        groupedResult = grouped,
                         isSearching = false,
-                        error = if (list.isEmpty()) s.noSearchResults(query) else null
+                        canLoadMore = canMore,
+                        error = if (grouped.isEmpty) s.noSearchResults(query) else null
                     )
                 }
-            }.onFailure { err ->
+            }.onFailure {
                 _searchState.update {
                     it.copy(
                         isSearching = false,
-                        error = err.localizedMessage ?: s.noSearchResults(query)
+                        canLoadMore = false,
+                        error = s.errSearchFailed
                     )
                 }
             }
         }
+    }
+
+    fun loadMoreSearchResults() {
+        val current = _searchState.value
+        if (current.isSearching || current.isLoadingMore || !current.canLoadMore) return
+        val query = current.query.trim()
+        if (query.isEmpty()) return
+
+        val token = current.groupedResult.continuationToken
+        val filter = current.selectedFilter
+
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            _searchState.update { it.copy(isLoadingMore = true) }
+            val nextPage = runCatching {
+                when {
+                    !token.isNullOrBlank() -> {
+                        val effectiveFilter = if (filter == SearchFilter.ALL && allFilterSongsSeeded) {
+                            SearchFilter.SONGS
+                        } else {
+                            filter
+                        }
+                        YouTubeMusicClient.searchContinuation(token, effectiveFilter)
+                    }
+                    filter == SearchFilter.ALL && !allFilterSongsSeeded -> {
+                        // Unfiltered "All" response has no continuation token, so continue with Songs filter pagination
+                        allFilterSongsSeeded = true
+                        YouTubeMusicClient.searchGrouped(query, SearchFilter.SONGS)
+                    }
+                    else -> GroupedSearchResult()
+                }
+            }.getOrDefault(GroupedSearchResult())
+
+            _searchState.update { st ->
+                val merged = st.groupedResult.mergeWith(nextPage)
+                st.copy(
+                    groupedResult = merged,
+                    isLoadingMore = false,
+                    canLoadMore = !merged.continuationToken.isNullOrBlank()
+                )
+            }
+        }
+    }
+
+    fun openBrowseItem(item: SearchBrowseItem) {
+        browseJob?.cancel()
+        browseJob = viewModelScope.launch {
+            _searchState.update {
+                it.copy(
+                    activeBrowseDetail = BrowseDetailResult(item = item),
+                    isLoadingBrowseDetail = true
+                )
+            }
+            val detail = runCatching {
+                YouTubeMusicClient.getBrowseDetails(item)
+            }.getOrElse {
+                BrowseDetailResult(item = item, tracks = emptyList())
+            }
+            _searchState.update {
+                it.copy(
+                    activeBrowseDetail = detail,
+                    isLoadingBrowseDetail = false
+                )
+            }
+        }
+    }
+
+    fun closeBrowseDetail() {
+        browseJob?.cancel()
+        _searchState.update {
+            it.copy(activeBrowseDetail = null, isLoadingBrowseDetail = false)
+        }
+    }
+
+    fun toggleAlbumViewMode() {
+        _searchState.update { it.copy(albumGridMode = !it.albumGridMode) }
     }
 
     fun removeRecentSearch(query: String) {
@@ -384,9 +507,20 @@ class AuraViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         showMessage(s.msgDownloading(track.title))
-        downloadManager.downloadTrack(track) { ok, _ ->
-            showMessage(if (ok) s.msgDownloadDone(track.title) else s.msgDownloadFailed(track.title))
+        downloadManager.downloadTrack(track) { outcome ->
+            when (outcome) {
+                DownloadOutcome.SUCCESS -> showMessage(s.msgDownloadDone(track.title))
+                DownloadOutcome.ALREADY_DOWNLOADED -> showMessage(s.msgAlreadyOffline(track.title))
+                DownloadOutcome.CANCELLED -> showMessage(s.errDownloadCancelled(track.title))
+                DownloadOutcome.INCOMPLETE -> showMessage(s.errDownloadIncomplete)
+                DownloadOutcome.FAILED -> showMessage(s.msgDownloadFailed(track.title))
+            }
         }
+    }
+
+    fun cancelDownload(track: Track) {
+        downloadManager.cancelDownload(track.id)
+        showMessage(s.errDownloadCancelled(track.title))
     }
 
     fun deleteDownload(track: Track) {

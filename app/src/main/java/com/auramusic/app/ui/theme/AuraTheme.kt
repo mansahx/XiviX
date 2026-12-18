@@ -85,7 +85,7 @@ private val XivixTypography = Typography(
 fun AuraMusicTheme(
     albumPalette: AlbumPalette?,
     dynamicAlbumThemeEnabled: Boolean,
-    language: AppLanguage = AppLanguage.INDONESIAN,
+    language: AppLanguage = AppLanguage.ENGLISH,
     content: @Composable () -> Unit
 ) {
     val active = if (dynamicAlbumThemeEnabled && albumPalette != null) {

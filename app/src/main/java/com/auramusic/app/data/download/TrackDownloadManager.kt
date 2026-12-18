@@ -7,27 +7,42 @@ import com.auramusic.app.data.model.Track
 import com.auramusic.app.data.network.OkHttpDownloader
 import com.auramusic.app.data.network.StreamResolver
 import com.auramusic.app.data.storage.LocalLibraryStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
+enum class DownloadOutcome {
+    SUCCESS,
+    ALREADY_DOWNLOADED,
+    CANCELLED,
+    INCOMPLETE,
+    FAILED
+}
+
 sealed interface DownloadItemState {
     data class Downloading(val progress: Float) : DownloadItemState
     data class Downloaded(val filePath: String, val sizeBytes: Long) : DownloadItemState
-    data class Failed(val message: String) : DownloadItemState
+    data class Failed(val outcome: DownloadOutcome) : DownloadItemState
 }
+
+class IncompleteDownloadException(val writtenBytes: Long, val expectedBytes: Long) :
+    IOException("Incomplete download: $writtenBytes / $expectedBytes bytes")
 
 class TrackDownloadManager(
     private val context: Context,
@@ -35,6 +50,7 @@ class TrackDownloadManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeJobs = ConcurrentHashMap<String, Job>()
+    private val activeCalls = ConcurrentHashMap<String, Call>()
 
     private val downloadsDir: File
         get() = File(context.filesDir, "downloads").apply { if (!exists()) mkdirs() }
@@ -57,24 +73,28 @@ class TrackDownloadManager(
         return findLocalFile(context, trackId) != null
     }
 
-    fun downloadTrack(track: Track, onComplete: (Boolean, String) -> Unit = { _, _ -> }) {
+    fun downloadTrack(track: Track, onComplete: (DownloadOutcome) -> Unit = {}) {
         if (activeJobs[track.id]?.isActive == true) return
         if (isDownloaded(track.id)) {
-            onComplete(true, "\"${track.title}\" sudah terunduh")
+            onComplete(DownloadOutcome.ALREADY_DOWNLOADED)
             return
         }
 
         val job = scope.launch {
             _states.update { it + (track.id to DownloadItemState.Downloading(0.02f)) }
+            var tempFile: File? = null
             try {
                 val resolved = StreamResolver.resolve(track.id).getOrThrow()
+                currentCoroutineContext().ensureActive()
+
                 val ext = if (resolved.mimeType.contains("webm", ignoreCase = true)) "webm" else "m4a"
                 val finalFile = File(downloadsDir, "${track.id}.$ext")
-                val tempFile = File(downloadsDir, "${track.id}.$ext.tmp")
+                tempFile = File(downloadsDir, "${track.id}.$ext.tmp")
                 if (tempFile.exists()) tempFile.delete()
 
                 val ua = resolved.headers["User-Agent"].orEmpty().ifBlank { OkHttpDownloader.USER_AGENT }
-                val totalWritten = downloadChunkedToFile(
+                val result = downloadChunkedToFile(
+                    trackId = track.id,
                     url = resolved.streamUrl,
                     userAgent = ua,
                     extraHeaders = resolved.headers,
@@ -85,9 +105,13 @@ class TrackDownloadManager(
                     }
                 )
 
-                if (totalWritten <= 0L) {
-                    tempFile.delete()
-                    throw IOException("File audio kosong")
+                currentCoroutineContext().ensureActive()
+
+                if (result.writtenBytes <= 0L) {
+                    throw IncompleteDownloadException(0L, result.expectedBytes)
+                }
+                if (result.expectedBytes > 0L && result.writtenBytes < result.expectedBytes) {
+                    throw IncompleteDownloadException(result.writtenBytes, result.expectedBytes)
                 }
 
                 if (finalFile.exists()) finalFile.delete()
@@ -95,6 +119,7 @@ class TrackDownloadManager(
                     tempFile.copyTo(finalFile, overwrite = true)
                     tempFile.delete()
                 }
+                tempFile = null
 
                 val entry = DownloadedTrack(
                     track = track,
@@ -108,22 +133,40 @@ class TrackDownloadManager(
                 _states.update {
                     it + (track.id to DownloadItemState.Downloaded(finalFile.absolutePath, finalFile.length()))
                 }
-                onComplete(true, "\"${track.title}\" selesai diunduh")
+                onComplete(DownloadOutcome.SUCCESS)
+            } catch (ce: CancellationException) {
+                tempFile?.delete()
+                _states.update { it - track.id }
+                onComplete(DownloadOutcome.CANCELLED)
+                throw ce
+            } catch (ie: IncompleteDownloadException) {
+                Log.e(TAG, "Truncated download for ${track.id}: ${ie.message}")
+                tempFile?.delete()
+                _states.update { it + (track.id to DownloadItemState.Failed(DownloadOutcome.INCOMPLETE)) }
+                onComplete(DownloadOutcome.INCOMPLETE)
             } catch (e: Exception) {
                 Log.e(TAG, "Download failed for ${track.id}", e)
-                _states.update {
-                    it + (track.id to DownloadItemState.Failed(e.localizedMessage ?: "Download gagal"))
-                }
-                onComplete(false, "Gagal mengunduh \"${track.title}\"")
+                tempFile?.delete()
+                _states.update { it + (track.id to DownloadItemState.Failed(DownloadOutcome.FAILED)) }
+                onComplete(DownloadOutcome.FAILED)
             } finally {
+                activeCalls.remove(track.id)
                 activeJobs.remove(track.id)
             }
         }
         activeJobs[track.id] = job
     }
 
-    fun deleteDownload(trackId: String) {
+    fun cancelDownload(trackId: String) {
+        activeCalls.remove(trackId)?.cancel()
         activeJobs.remove(trackId)?.cancel()
+        _states.update { stateMap ->
+            if (stateMap[trackId] is DownloadItemState.Downloading) stateMap - trackId else stateMap
+        }
+    }
+
+    fun deleteDownload(trackId: String) {
+        cancelDownload(trackId)
         findLocalFile(context, trackId)?.delete()
         val updated = _downloadedTracks.value.filterNot { it.track.id == trackId }
         store.saveDownloadedTracks(updated)
@@ -132,6 +175,8 @@ class TrackDownloadManager(
     }
 
     fun clearAllDownloads() {
+        activeCalls.values.forEach { it.cancel() }
+        activeCalls.clear()
         activeJobs.values.forEach { it.cancel() }
         activeJobs.clear()
         downloadsDir.listFiles()?.forEach { it.delete() }
@@ -140,14 +185,20 @@ class TrackDownloadManager(
         _states.value = emptyMap()
     }
 
-    private fun downloadChunkedToFile(
+    private data class ChunkDownloadResult(
+        val writtenBytes: Long,
+        val expectedBytes: Long
+    )
+
+    private suspend fun downloadChunkedToFile(
+        trackId: String,
         url: String,
         userAgent: String,
         extraHeaders: Map<String, String>,
         expectedTotal: Long?,
         targetFile: File,
         onProgress: (Float) -> Unit
-    ): Long {
+    ): ChunkDownloadResult {
         val client = OkHttpDownloader.instance.client
         var totalSize = expectedTotal ?: -1L
         var offset = 0L
@@ -155,7 +206,9 @@ class TrackDownloadManager(
 
         FileOutputStream(targetFile).use { output ->
             val buffer = ByteArray(16 * 1024)
-            while (scope.isActive) {
+            while (currentCoroutineContext().isActive) {
+                currentCoroutineContext().ensureActive()
+
                 val end = if (totalSize > 0L) {
                     minOf(offset + chunkSize - 1L, totalSize - 1L)
                 } else {
@@ -175,48 +228,61 @@ class TrackDownloadManager(
                     }
                 }
 
-                client.newCall(reqBuilder.build()).execute().use { resp ->
-                    if (resp.code != 200 && resp.code != 206) {
-                        throw IOException("HTTP ${resp.code} saat mengunduh audio")
-                    }
-
-                    val contentRange = resp.header("Content-Range")
-                    if (contentRange != null) {
-                        val parsedTotal = CONTENT_RANGE_REGEX.find(contentRange)?.groupValues?.getOrNull(1)?.toLongOrNull()
-                        if (parsedTotal != null && parsedTotal > 0L) {
-                            totalSize = parsedTotal
+                val call = client.newCall(reqBuilder.build())
+                activeCalls[trackId] = call
+                try {
+                    call.execute().use { resp ->
+                        if (resp.code != 200 && resp.code != 206) {
+                            throw IOException("HTTP ${resp.code}")
                         }
-                    } else if (resp.code == 200) {
-                        val cl = resp.header("Content-Length")?.toLongOrNull()
-                        if (cl != null && cl > 0L) totalSize = cl
-                    }
 
-                    val bodyStream = resp.body?.byteStream() ?: throw IOException("Response body kosong")
-                    var chunkBytes = 0L
-                    while (true) {
-                        val read = bodyStream.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        offset += read
-                        chunkBytes += read
-                        if (totalSize > 0L) {
-                            onProgress((offset.toFloat() / totalSize.toFloat()).coerceIn(0.02f, 0.99f))
+                        val contentRange = resp.header("Content-Range")
+                        if (contentRange != null) {
+                            val parsedTotal = CONTENT_RANGE_REGEX.find(contentRange)?.groupValues?.getOrNull(1)?.toLongOrNull()
+                            if (parsedTotal != null && parsedTotal > 0L) {
+                                totalSize = parsedTotal
+                            }
+                        } else if (resp.code == 200) {
+                            val cl = resp.header("Content-Length")?.toLongOrNull()
+                            if (cl != null && cl > 0L) totalSize = cl
+                        }
+
+                        val bodyStream = resp.body?.byteStream() ?: throw IOException("Empty response body")
+                        var chunkBytes = 0L
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = bodyStream.read(buffer)
+                            if (read == -1) break
+                            output.write(buffer, 0, read)
+                            offset += read
+                            chunkBytes += read
+                            if (totalSize > 0L) {
+                                onProgress((offset.toFloat() / totalSize.toFloat()).coerceIn(0.02f, 0.99f))
+                            }
+                        }
+
+                        if (resp.code == 200) {
+                            if (totalSize > 0L && offset < totalSize) {
+                                throw IncompleteDownloadException(offset, totalSize)
+                            }
+                            return ChunkDownloadResult(offset, totalSize)
+                        }
+                        if (chunkBytes == 0L) {
+                            break
+                        }
+                        if (totalSize > 0L && offset >= totalSize) {
+                            return ChunkDownloadResult(offset, totalSize)
+                        }
+                        if (totalSize <= 0L && chunkBytes < chunkSize) {
+                            return ChunkDownloadResult(offset, totalSize)
                         }
                     }
-
-                    if (resp.code == 200 || chunkBytes == 0L) {
-                        return offset
-                    }
-                    if (totalSize > 0L && offset >= totalSize) {
-                        return offset
-                    }
-                    if (totalSize <= 0L && chunkBytes < chunkSize) {
-                        return offset
-                    }
+                } finally {
+                    activeCalls.remove(trackId, call)
                 }
             }
         }
-        return offset
+        return ChunkDownloadResult(offset, totalSize)
     }
 
     companion object {
@@ -243,4 +309,3 @@ class TrackDownloadManager(
         }
     }
 }
-

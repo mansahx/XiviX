@@ -92,13 +92,72 @@ enum class SearchFilter(val label: String, val param: String?) {
     ALL("All", null),
     SONGS("Songs", "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"),
     VIDEOS("Videos", "EgWKAQIQAWoKEAkQBRAKEAMQBA%3D%3D"),
-    ALBUMS("Albums", "EgWKAQIYAWoKEAkQBRAKEAMQBA%3D%3D")
+    ALBUMS("Albums", "EgWKAQIYAWoKEAkQBRAKEAMQBA%3D%3D"),
+    ARTISTS("Artists", "EgWKAQIgAWoKEAkQBRAKEAMQBA%3D%3D"),
+    PLAYLISTS("Playlists", "EgeKAQQoAEABagwQDhAKEAMQBRAJEAQ%3D")
 }
+
+enum class BrowseItemType {
+    ARTIST,
+    ALBUM,
+    PLAYLIST
+}
+
+data class SearchBrowseItem(
+    val browseId: String,
+    val title: String,
+    val subtitle: String,
+    val thumbnailUrl: String,
+    val type: BrowseItemType
+) {
+    val bestArtworkUrl: String
+        get() = if (thumbnailUrl.isNotBlank()) Track.upgradeThumbnailUrl(thumbnailUrl) else ""
+}
+
+data class GroupedSearchResult(
+    val topResult: Track? = null,
+    val songs: List<Track> = emptyList(),
+    val albums: List<SearchBrowseItem> = emptyList(),
+    val artists: List<SearchBrowseItem> = emptyList(),
+    val playlists: List<SearchBrowseItem> = emptyList(),
+    val continuationToken: String? = null
+) {
+    val isEmpty: Boolean
+        get() = topResult == null && songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
+
+    fun mergeWith(next: GroupedSearchResult): GroupedSearchResult {
+        val topId = topResult?.id
+        return copy(
+            songs = (songs + next.songs).distinctBy { it.id }.filter { it.id != topId },
+            albums = (albums + next.albums).distinctBy { it.browseId },
+            artists = (artists + next.artists).distinctBy { it.browseId },
+            playlists = (playlists + next.playlists).distinctBy { it.browseId },
+            continuationToken = next.continuationToken
+        )
+    }
+}
+
+data class BrowseDetailResult(
+    val item: SearchBrowseItem,
+    val tracks: List<Track> = emptyList(),
+    val subtitle: String = item.subtitle
+)
 
 data class SearchSuggestionsResult(
     val queries: List<String> = emptyList(),
     val recommendedTracks: List<Track> = emptyList()
 )
+
+data class PlaybackProgress(
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L
+)
+
+enum class PlaybackErrorCode {
+    STREAM_BLOCKED_403,
+    STREAM_RESOLVE_FAILED,
+    GENERIC
+}
 
 data class ResolvedStream(
     val trackId: String,

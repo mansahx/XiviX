@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -34,9 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 @OptIn(UnstableApi::class)
 class AuraPlaybackService : MediaSessionService() {
@@ -70,12 +73,23 @@ class AuraPlaybackService : MediaSessionService() {
                     return@Factory dataSpec.withUri(Uri.fromFile(localFile))
                 }
 
-                // 2. Online streaming via TubeX + BotGuard PoToken
-                val resolved = runBlocking { StreamResolver.resolve(videoId) }
-                    .getOrElse { err ->
-                        Log.e(TAG, "Failed to resolve stream for $videoId", err)
-                        throw IOException("Gagal memuat stream audio: ${err.message}", err)
-                    }
+                // 2. Online streaming via TubeX + BotGuard PoToken (async resolution without runBlocking)
+                val resolvedResult = try {
+                    StreamResolver.resolveAsync(videoId).get(RESOLVE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw IOException("Stream resolution interrupted", e)
+                } catch (e: TimeoutException) {
+                    throw IOException("Stream resolution timed out", e)
+                } catch (e: ExecutionException) {
+                    throw IOException("Stream resolution failed", e.cause ?: e)
+                }
+
+                val resolved = resolvedResult.getOrElse { err ->
+                    Log.e(TAG, "Failed to resolve stream for $videoId", err)
+                    if (err is IOException) throw err
+                    throw IOException("Failed to resolve audio stream", err)
+                }
 
                 activeClientByVideo[videoId] = resolved.clientName
 
@@ -114,6 +128,16 @@ class AuraPlaybackService : MediaSessionService() {
             .build()
 
         player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val nextIndex = player.currentMediaItemIndex + 1
+                if (nextIndex in 0 until player.mediaItemCount) {
+                    val nextId = player.getMediaItemAt(nextIndex).mediaId
+                    if (nextId.isNotBlank() && TrackDownloadManager.findLocalFile(this@AuraPlaybackService, nextId) == null) {
+                        StreamResolver.prefetchAsync(nextId)
+                    }
+                }
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     val mediaId = player.currentMediaItem?.mediaId
@@ -211,6 +235,7 @@ class AuraPlaybackService : MediaSessionService() {
     companion object {
         private const val TAG = "AuraPlaybackService"
         private const val MAX_AUTO_RETRIES = 3
+        private const val RESOLVE_TIMEOUT_SECONDS = 25L
         const val STREAM_SCHEME = "auramusic"
         const val STREAM_HOST = "track"
 

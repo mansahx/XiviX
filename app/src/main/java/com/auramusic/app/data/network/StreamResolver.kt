@@ -44,8 +44,12 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+
+class StreamBlockedException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 object StreamResolver {
     private const val TAG = "StreamResolver"
@@ -57,6 +61,7 @@ object StreamResolver {
     private val initMutex = Mutex()
     private val visitorMutex = Mutex()
     private val streamCache = ConcurrentHashMap<String, ResolvedStream>()
+    private val inFlightResolves = ConcurrentHashMap<String, CompletableFuture<Result<ResolvedStream>>>()
     private val failedClientsByVideo = ConcurrentHashMap<String, FailedClients>()
 
     private data class FailedClients(
@@ -203,6 +208,7 @@ object StreamResolver {
 
     fun markClientFailed(videoId: String, clientName: String) {
         streamCache.remove(videoId)
+        inFlightResolves.remove(videoId)
         if (clientName.isNotBlank()) {
             val now = System.currentTimeMillis()
             failedClientsByVideo.compute(videoId) { _, existing ->
@@ -214,6 +220,33 @@ object StreamResolver {
 
     fun invalidateTrack(videoId: String) {
         streamCache.remove(videoId)
+        inFlightResolves.remove(videoId)
+    }
+
+    fun resolveAsync(videoId: String): CompletableFuture<Result<ResolvedStream>> {
+        getCachedStream(videoId)?.let { cached ->
+            return CompletableFuture.completedFuture(Result.success(cached))
+        }
+        inFlightResolves[videoId]?.let { existing ->
+            if (!existing.isDone) return existing
+        }
+        val future = CompletableFuture<Result<ResolvedStream>>()
+        val previous = inFlightResolves.putIfAbsent(videoId, future)
+        if (previous != null && !previous.isDone) {
+            return previous
+        }
+        scope.launch {
+            val result = runCatching { resolve(videoId) }
+                .getOrElse { Result.failure(it) }
+            inFlightResolves.remove(videoId, future)
+            future.complete(result)
+        }
+        return future
+    }
+
+    fun prefetchAsync(videoId: String) {
+        if (videoId.isBlank() || getCachedStream(videoId) != null) return
+        resolveAsync(videoId)
     }
 
     suspend fun refreshSession() {
@@ -306,7 +339,7 @@ object StreamResolver {
         Result.failure(
             lastError
                 ?: legacyFallback.exceptionOrNull()
-                ?: IllegalStateException("Semua sumber stream ditolak YouTube (403) untuk lagu ini.")
+                ?: StreamBlockedException("All stream sources returned HTTP 403 for $videoId")
         )
     }
 

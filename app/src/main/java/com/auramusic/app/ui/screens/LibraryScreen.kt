@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,11 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -111,6 +114,7 @@ fun LibraryScreen(
     onPlayNext: (Track) -> Unit,
     onAddToQueue: (Track) -> Unit,
     onDownloadTrack: (Track) -> Unit,
+    onCancelDownload: (Track) -> Unit,
     onDeleteDownload: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
     onCreatePlaylist: (String) -> Unit,
@@ -120,6 +124,7 @@ fun LibraryScreen(
     val strings = LocalStrings.current
     var activeSection by rememberSaveable { mutableStateOf(LibrarySection.ALL) }
     var selectedGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var albumGridMode by rememberSaveable { mutableStateOf(false) }
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialSection) {
@@ -168,6 +173,15 @@ fun LibraryScreen(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (activeSection == LibrarySection.ALBUMS && selectedGroupKey == null) {
+                    IconButton(onClick = { albumGridMode = !albumGridMode }) {
+                        Icon(
+                            imageVector = if (albumGridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                            contentDescription = if (albumGridMode) strings.viewList else strings.viewGrid,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 IconButton(onClick = { showCreatePlaylistDialog = true }) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
@@ -223,6 +237,7 @@ fun LibraryScreen(
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onDownloadTrack = onDownloadTrack,
+                    onCancelDownload = onCancelDownload,
                     onDeleteDownload = onDeleteDownload,
                     onAddToPlaylist = onAddToPlaylist,
                     onToggleFavorite = onToggleFavorite
@@ -237,6 +252,7 @@ fun LibraryScreen(
                 GroupedDirectoryList(
                     section = activeSection,
                     libraryState = libraryState,
+                    albumGridMode = albumGridMode,
                     bottomPadding = bottomPadding,
                     onSelectGroup = { selectedGroupKey = it },
                     onDeletePlaylist = onDeletePlaylist
@@ -331,6 +347,7 @@ fun LibraryScreen(
                                 onPlayNext = { onPlayNext(track) },
                                 onAddToQueue = { onAddToQueue(track) },
                                 onDownload = { onDownloadTrack(track) },
+                                onCancelDownload = { onCancelDownload(track) },
                                 onDeleteDownload = { onDeleteDownload(track) },
                                 onAddToPlaylist = { onAddToPlaylist(track) },
                                 onToggleFavorite = { onToggleFavorite(track) }
@@ -387,6 +404,7 @@ private fun LibraryOverviewContent(
     onPlayNext: (Track) -> Unit,
     onAddToQueue: (Track) -> Unit,
     onDownloadTrack: (Track) -> Unit,
+    onCancelDownload: (Track) -> Unit,
     onDeleteDownload: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
     onToggleFavorite: (Track) -> Unit
@@ -518,6 +536,7 @@ private fun LibraryOverviewContent(
                     onPlayNext = { onPlayNext(track) },
                     onAddToQueue = { onAddToQueue(track) },
                     onDownload = { onDownloadTrack(track) },
+                    onCancelDownload = { onCancelDownload(track) },
                     onDeleteDownload = { onDeleteDownload(track) },
                     onAddToPlaylist = { onAddToPlaylist(track) },
                     onToggleFavorite = { onToggleFavorite(track) }
@@ -625,6 +644,7 @@ private fun DirectorySummaryRow(
 private fun GroupedDirectoryList(
     section: LibrarySection,
     libraryState: LibraryUiState,
+    albumGridMode: Boolean,
     bottomPadding: PaddingValues,
     onSelectGroup: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit
@@ -684,6 +704,61 @@ private fun GroupedDirectoryList(
     if (entries.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
             Text(strings.emptyGeneric, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+
+    if (section == LibrarySection.ALBUMS && albumGridMode) {
+        val rows = entries.chunked(2)
+        LazyColumn(contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding.calculateBottomPadding() + 24.dp)) {
+            itemsIndexed(rows, key = { idx, _ -> "lib_alb_grid_$idx" }) { _, rowEntries ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowEntries.forEach { (name, list) ->
+                        Surface(
+                            onClick = { onSelectGroup(name) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                AsyncImage(
+                                    model = list.first().bestArtworkUrl,
+                                    contentDescription = name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = strings.songsCount(list.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    if (rowEntries.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         }
         return
     }

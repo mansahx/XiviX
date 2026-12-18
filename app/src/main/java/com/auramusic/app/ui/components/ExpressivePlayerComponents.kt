@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
@@ -61,12 +62,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.auramusic.app.data.download.DownloadItemState
+import com.auramusic.app.data.model.PlaybackProgress
 import com.auramusic.app.data.model.Track
 import com.auramusic.app.player.PlaybackUiState
 import com.auramusic.app.ui.i18n.LocalStrings
 import com.auramusic.app.ui.theme.LocalAlbumPalette
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Ultra-clean minimal thin scrubber matching the cinematic dark Now Playing aesthetic.
@@ -214,7 +218,8 @@ fun TrackRow(
     onAddToPlaylist: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    onCancelDownload: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     var menuExpanded by remember { mutableStateOf(false) }
@@ -349,7 +354,16 @@ fun TrackRow(
                                 onDeleteDownload()
                             }
                         )
-                    } else if (downloadingProgress == null) {
+                    } else if (downloadingProgress != null) {
+                        DropdownMenuItem(
+                            text = { Text(strings.cancelDownload) },
+                            leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onCancelDownload()
+                            }
+                        )
+                    } else {
                         DropdownMenuItem(
                             text = { Text(strings.downloadOffline) },
                             leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
@@ -392,6 +406,7 @@ fun TrackRow(
 @Composable
 fun MiniPlayerBar(
     playbackState: PlaybackUiState,
+    progressFlow: StateFlow<PlaybackProgress>,
     isFavorite: Boolean,
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -400,9 +415,6 @@ fun MiniPlayerBar(
 ) {
     val track = playbackState.currentTrack ?: return
     val albumPalette = LocalAlbumPalette.current
-    val progress = if (playbackState.durationMs > 0L) {
-        (playbackState.positionMs.toFloat() / playbackState.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else 0f
 
     Surface(
         modifier = modifier
@@ -481,14 +493,30 @@ fun MiniPlayerBar(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp),
-                color = albumPalette.primary,
-                trackColor = Color.White.copy(alpha = 0.08f)
+            MiniPlayerProgressBar(
+                progressFlow = progressFlow,
+                color = albumPalette.primary
             )
         }
     }
+}
+
+@Composable
+private fun MiniPlayerProgressBar(
+    progressFlow: StateFlow<PlaybackProgress>,
+    color: Color
+) {
+    val progressState by progressFlow.collectAsStateWithLifecycle()
+    val fraction = if (progressState.durationMs > 0L) {
+        (progressState.positionMs.toFloat() / progressState.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    LinearProgressIndicator(
+        progress = { fraction },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(2.5.dp),
+        color = color,
+        trackColor = Color.White.copy(alpha = 0.08f)
+    )
 }

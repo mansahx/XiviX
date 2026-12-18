@@ -9,9 +9,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.auramusic.app.data.model.PlaybackErrorCode
+import com.auramusic.app.data.model.PlaybackProgress
 import com.auramusic.app.data.model.Track
+import com.auramusic.app.data.network.StreamBlockedException
 import com.auramusic.app.data.network.YouTubeMusicClient
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 data class PlaybackUiState(
     val currentTrack: Track? = null,
@@ -33,11 +38,9 @@ data class PlaybackUiState(
     val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
-    val errorMessage: String? = null
+    val errorCode: PlaybackErrorCode? = null
 )
 
 class MusicPlayerController(
@@ -51,25 +54,37 @@ class MusicPlayerController(
     private var radioJob: Job? = null
     private var errorDelayJob: Job? = null
 
+    private var lastReportedTrackId: String? = null
+    private var lastReportedAtMs: Long = 0L
+
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
+
+    private val _progress = MutableStateFlow(PlaybackProgress())
+    val progress: StateFlow<PlaybackProgress> = _progress.asStateFlow()
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (player.isPlaying || player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) {
                 errorDelayJob?.cancel()
             }
-            syncFromPlayer(player)
+            val queueChanged = events.containsAny(
+                Player.EVENT_TIMELINE_CHANGED,
+                Player.EVENT_MEDIA_ITEM_TRANSITION
+            )
+            syncFromPlayer(player, rebuildQueue = queueChanged)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             errorDelayJob?.cancel()
-            mediaItem?.toTrack()?.let(onTrackStarted)
-            controller?.let { syncFromPlayer(it) }
+            mediaItem?.toTrack()?.let { track ->
+                reportTrackStartedOnce(track)
+            }
+            controller?.let { syncFromPlayer(it, rebuildQueue = true) }
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val msg = error.cause?.localizedMessage ?: error.localizedMessage ?: "Gagal memutar audio"
+            val code = classifyPlaybackError(error)
             errorDelayJob?.cancel()
             errorDelayJob = scope.launch {
                 // Give AuraPlaybackService time to perform automatic client failover on HTTP 403
@@ -80,7 +95,7 @@ class MusicPlayerController(
                         it.copy(
                             isBuffering = false,
                             isPlaying = false,
-                            errorMessage = msg
+                            errorCode = code
                         )
                     }
                 }
@@ -101,7 +116,7 @@ class MusicPlayerController(
                 runCatching { future.get() }.onSuccess { mc ->
                     controller = mc
                     mc.addListener(playerListener)
-                    syncFromPlayer(mc)
+                    syncFromPlayer(mc, rebuildQueue = true)
                     startProgressPolling()
                 }
             },
@@ -122,7 +137,11 @@ class MusicPlayerController(
 
     fun playTrack(track: Track, contextList: List<Track> = emptyList(), autoFetchRadio: Boolean = true) {
         val mc = controller ?: return
-        _state.update { it.copy(errorMessage = null, isBuffering = true) }
+        _state.update { it.copy(errorCode = null, isBuffering = true) }
+        _progress.value = PlaybackProgress(
+            positionMs = 0L,
+            durationMs = track.durationSeconds * 1000L
+        )
 
         val targetQueue = if (contextList.isNotEmpty()) {
             val idx = contextList.indexOfFirst { it.id == track.id }
@@ -132,11 +151,14 @@ class MusicPlayerController(
         }
 
         val startIndex = targetQueue.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        // Reset dedupe when user explicitly picks a track so replaying the same song counts once
+        if (lastReportedTrackId == track.id) {
+            lastReportedTrackId = null
+        }
         mc.setMediaItems(targetQueue.map { it.toMediaItem() }, startIndex, 0L)
         mc.prepare()
         mc.play()
-        onTrackStarted(track)
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = true)
 
         if (autoFetchRadio && targetQueue.size <= 1) {
             radioJob?.cancel()
@@ -150,7 +172,7 @@ class MusicPlayerController(
                     val toAppend = related.filter { it.id !in existingIds }
                     if (toAppend.isNotEmpty()) {
                         currentMc.addMediaItems(toAppend.map { it.toMediaItem() })
-                        syncFromPlayer(currentMc)
+                        syncFromPlayer(currentMc, rebuildQueue = true)
                     }
                 }
             }
@@ -165,7 +187,7 @@ class MusicPlayerController(
         }
         val insertIndex = (mc.currentMediaItemIndex + 1).coerceAtMost(mc.mediaItemCount)
         mc.addMediaItem(insertIndex, track.toMediaItem())
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = true)
     }
 
     fun addToQueue(track: Track) {
@@ -175,17 +197,17 @@ class MusicPlayerController(
             return
         }
         mc.addMediaItem(track.toMediaItem())
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = true)
     }
 
     fun playQueueIndex(index: Int) {
         val mc = controller ?: return
         if (index in 0 until mc.mediaItemCount) {
-            _state.update { it.copy(errorMessage = null) }
+            _state.update { it.copy(errorCode = null) }
             mc.seekToDefaultPosition(index)
             mc.prepare()
             mc.play()
-            syncFromPlayer(mc)
+            syncFromPlayer(mc, rebuildQueue = false)
         }
     }
 
@@ -193,7 +215,7 @@ class MusicPlayerController(
         val mc = controller ?: return
         if (index in 0 until mc.mediaItemCount) {
             mc.removeMediaItem(index)
-            syncFromPlayer(mc)
+            syncFromPlayer(mc, rebuildQueue = true)
         }
     }
 
@@ -201,7 +223,7 @@ class MusicPlayerController(
         val mc = controller ?: return
         if (fromIndex in 0 until mc.mediaItemCount && toIndex in 0 until mc.mediaItemCount && fromIndex != toIndex) {
             mc.moveMediaItem(fromIndex, toIndex)
-            syncFromPlayer(mc)
+            syncFromPlayer(mc, rebuildQueue = true)
         }
     }
 
@@ -210,7 +232,7 @@ class MusicPlayerController(
         val current = mc.currentMediaItemIndex
         if (current >= 0 && current + 1 < mc.mediaItemCount) {
             mc.removeMediaItems(current + 1, mc.mediaItemCount)
-            syncFromPlayer(mc)
+            syncFromPlayer(mc, rebuildQueue = true)
         }
     }
 
@@ -224,13 +246,13 @@ class MusicPlayerController(
         } else {
             mc.play()
         }
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = false)
     }
 
     fun skipNext() {
         val mc = controller ?: return
         if (mc.hasNextMediaItem()) {
-            _state.update { it.copy(errorMessage = null) }
+            _state.update { it.copy(errorCode = null) }
             mc.seekToNextMediaItem()
             mc.play()
         }
@@ -240,25 +262,28 @@ class MusicPlayerController(
         val mc = controller ?: return
         if (mc.currentPosition > 3500L) {
             mc.seekTo(0L)
+            _progress.update { it.copy(positionMs = 0L) }
         } else if (mc.hasPreviousMediaItem()) {
-            _state.update { it.copy(errorMessage = null) }
+            _state.update { it.copy(errorCode = null) }
             mc.seekToPreviousMediaItem()
             mc.play()
         } else {
             mc.seekTo(0L)
+            _progress.update { it.copy(positionMs = 0L) }
         }
     }
 
     fun seekTo(positionMs: Long) {
         val mc = controller ?: return
-        mc.seekTo(positionMs.coerceAtLeast(0L))
-        _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
+        val clamped = positionMs.coerceAtLeast(0L)
+        mc.seekTo(clamped)
+        _progress.update { it.copy(positionMs = clamped) }
     }
 
     fun toggleShuffle() {
         val mc = controller ?: return
         mc.shuffleModeEnabled = !mc.shuffleModeEnabled
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = false)
     }
 
     fun cycleRepeatMode() {
@@ -268,11 +293,21 @@ class MusicPlayerController(
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
-        syncFromPlayer(mc)
+        syncFromPlayer(mc, rebuildQueue = false)
     }
 
     fun clearError() {
-        _state.update { it.copy(errorMessage = null) }
+        _state.update { it.copy(errorCode = null) }
+    }
+
+    private fun reportTrackStartedOnce(track: Track) {
+        val now = System.currentTimeMillis()
+        if (lastReportedTrackId == track.id && now - lastReportedAtMs < 2500L) {
+            return
+        }
+        lastReportedTrackId = track.id
+        lastReportedAtMs = now
+        onTrackStarted(track)
     }
 
     private fun startProgressPolling() {
@@ -283,11 +318,10 @@ class MusicPlayerController(
                 if (mc != null && (mc.isPlaying || mc.playbackState == Player.STATE_BUFFERING)) {
                     val dur = mc.duration.takeIf { it > 0L }
                         ?: (_state.value.currentTrack?.durationSeconds?.times(1000L) ?: 0L)
-                    _state.update {
-                        it.copy(
-                            positionMs = mc.currentPosition.coerceAtLeast(0L),
-                            durationMs = dur
-                        )
+                    val pos = mc.currentPosition.coerceAtLeast(0L)
+                    val prev = _progress.value
+                    if (prev.positionMs != pos || prev.durationMs != dur) {
+                        _progress.value = PlaybackProgress(positionMs = pos, durationMs = dur)
                     }
                 }
                 delay(300L)
@@ -295,28 +329,57 @@ class MusicPlayerController(
         }
     }
 
-    private fun syncFromPlayer(player: Player) {
-        val queue = (0 until player.mediaItemCount).mapNotNull { idx ->
-            player.getMediaItemAt(idx).toTrack()
-        }
+    private fun syncFromPlayer(player: Player, rebuildQueue: Boolean) {
         val currentIdx = player.currentMediaItemIndex
         val currentTrack = player.currentMediaItem?.toTrack()
         val durationMs = player.duration.takeIf { it > 0L }
             ?: (currentTrack?.durationSeconds?.times(1000L) ?: 0L)
+        val positionMs = player.currentPosition.coerceAtLeast(0L)
+
+        _progress.value = PlaybackProgress(
+            positionMs = positionMs,
+            durationMs = durationMs
+        )
+
+        val shouldRebuild = rebuildQueue || _state.value.queue.size != player.mediaItemCount
+        val nextQueue = if (shouldRebuild) {
+            (0 until player.mediaItemCount).mapNotNull { idx ->
+                player.getMediaItemAt(idx).toTrack()
+            }
+        } else {
+            _state.value.queue
+        }
 
         _state.update { prev ->
             prev.copy(
                 currentTrack = currentTrack,
-                queue = queue,
+                queue = nextQueue,
                 currentIndex = currentIdx,
                 isPlaying = player.isPlaying,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
-                positionMs = player.currentPosition.coerceAtLeast(0L),
-                durationMs = durationMs,
                 shuffleEnabled = player.shuffleModeEnabled,
                 repeatMode = player.repeatMode
             )
         }
+    }
+
+    private fun classifyPlaybackError(error: PlaybackException): PlaybackErrorCode {
+        var cur: Throwable? = error
+        var depth = 0
+        while (cur != null && depth < 12) {
+            if (cur is StreamBlockedException) return PlaybackErrorCode.STREAM_BLOCKED_403
+            if (cur is HttpDataSource.InvalidResponseCodeException) {
+                if (cur.responseCode == 403 || cur.responseCode == 410) {
+                    return PlaybackErrorCode.STREAM_BLOCKED_403
+                }
+            }
+            if (cur is IOException && cur.message?.contains("resolve", ignoreCase = true) == true) {
+                return PlaybackErrorCode.STREAM_RESOLVE_FAILED
+            }
+            cur = cur.cause
+            depth++
+        }
+        return PlaybackErrorCode.GENERIC
     }
 
     companion object {
@@ -363,4 +426,3 @@ class MusicPlayerController(
         }
     }
 }
-

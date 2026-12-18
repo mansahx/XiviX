@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.auramusic.app.data.download.DownloadItemState
+import com.auramusic.app.data.model.PlaybackErrorCode
 import com.auramusic.app.data.model.Track
 import com.auramusic.app.ui.components.MiniPlayerBar
 import com.auramusic.app.ui.i18n.LocalStrings
@@ -106,13 +107,6 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
         }
     }
 
-    LaunchedEffect(playbackState.errorMessage) {
-        playbackState.errorMessage?.let { err ->
-            snackbarHostState.showSnackbar(err)
-            viewModel.playerController.clearError()
-        }
-    }
-
     BackHandler(enabled = showSettings) {
         showSettings = false
     }
@@ -127,6 +121,18 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
         language = settings.language
     ) {
         val strings = LocalStrings.current
+
+        LaunchedEffect(playbackState.errorCode, strings) {
+            playbackState.errorCode?.let { code ->
+                val localizedMsg = when (code) {
+                    PlaybackErrorCode.STREAM_BLOCKED_403 -> strings.errStreamBlocked
+                    PlaybackErrorCode.STREAM_RESOLVE_FAILED -> strings.errStreamLoadFailed
+                    PlaybackErrorCode.GENERIC -> strings.errPlaybackFailed
+                }
+                snackbarHostState.showSnackbar(localizedMsg)
+                viewModel.playerController.clearError()
+            }
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -148,6 +154,7 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                             if (currentTrack != null) {
                                 MiniPlayerBar(
                                     playbackState = playbackState,
+                                    progressFlow = viewModel.playbackProgress,
                                     isFavorite = currentTrack.id in favoriteIds,
                                     onOpenNowPlaying = { showNowPlaying = true },
                                     onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
@@ -223,6 +230,7 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                             onPlayNext = viewModel::playNext,
                             onAddToQueue = viewModel::addToQueue,
                             onDownloadTrack = viewModel::downloadTrack,
+                            onCancelDownload = viewModel::cancelDownload,
                             onDeleteDownload = viewModel::deleteDownload,
                             onAddToPlaylist = { trackForPlaylistPicker = it },
                             onToggleFavorite = viewModel::toggleFavorite
@@ -231,6 +239,7 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                         1 -> SearchScreen(
                             searchState = searchState,
                             playbackState = playbackState,
+                            language = settings.language,
                             favoriteIds = favoriteIds,
                             downloadStates = downloadStates,
                             bottomPadding = innerPadding,
@@ -239,11 +248,16 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                             onQueryChange = viewModel::updateSearchQuery,
                             onSelectFilter = viewModel::selectSearchFilter,
                             onSubmitSearch = { q -> viewModel.submitSearch(q) },
+                            onLoadMore = viewModel::loadMoreSearchResults,
                             onRemoveRecent = viewModel::removeRecentSearch,
+                            onOpenBrowseItem = viewModel::openBrowseItem,
+                            onCloseBrowseDetail = viewModel::closeBrowseDetail,
+                            onToggleAlbumViewMode = viewModel::toggleAlbumViewMode,
                             onPlayTrack = viewModel::playTrack,
                             onPlayNext = viewModel::playNext,
                             onAddToQueue = viewModel::addToQueue,
                             onDownloadTrack = viewModel::downloadTrack,
+                            onCancelDownload = viewModel::cancelDownload,
                             onDeleteDownload = viewModel::deleteDownload,
                             onAddToPlaylist = { trackForPlaylistPicker = it },
                             onToggleFavorite = viewModel::toggleFavorite
@@ -262,6 +276,7 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                             onPlayNext = viewModel::playNext,
                             onAddToQueue = viewModel::addToQueue,
                             onDownloadTrack = viewModel::downloadTrack,
+                            onCancelDownload = viewModel::cancelDownload,
                             onDeleteDownload = viewModel::deleteDownload,
                             onAddToPlaylist = { trackForPlaylistPicker = it },
                             onCreatePlaylist = { name -> viewModel.createPlaylist(name) },
@@ -283,6 +298,7 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                     val dlState = downloadStates[currentTrack.id]
                     NowPlayingSheet(
                         playbackState = playbackState,
+                        progressFlow = viewModel.playbackProgress,
                         lyricsState = lyricsState,
                         isFavorite = currentTrack.id in favoriteIds,
                         downloadState = dlState,
@@ -296,10 +312,10 @@ fun AuraApp(viewModel: AuraViewModel = viewModel()) {
                         onCycleRepeat = { viewModel.playerController.cycleRepeatMode() },
                         onToggleFavorite = { viewModel.toggleFavorite(currentTrack) },
                         onDownloadClick = {
-                            if (dlState is DownloadItemState.Downloaded) {
-                                viewModel.deleteDownload(currentTrack)
-                            } else if (dlState !is DownloadItemState.Downloading) {
-                                viewModel.downloadTrack(currentTrack)
+                            when (dlState) {
+                                is DownloadItemState.Downloaded -> viewModel.deleteDownload(currentTrack)
+                                is DownloadItemState.Downloading -> viewModel.cancelDownload(currentTrack)
+                                else -> viewModel.downloadTrack(currentTrack)
                             }
                         },
                         onAddToPlaylist = { trackForPlaylistPicker = currentTrack },

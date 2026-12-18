@@ -3,12 +3,12 @@ package com.auramusic.app.ui.i18n
 import androidx.compose.runtime.staticCompositionLocalOf
 
 enum class AppLanguage(val code: String, val nativeName: String) {
-    INDONESIAN("id", "Bahasa Indonesia"),
-    ENGLISH("en", "English");
+    ENGLISH("en", "English"),
+    INDONESIAN("id", "Bahasa Indonesia");
 
     companion object {
         fun fromCode(code: String?): AppLanguage =
-            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: INDONESIAN
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ENGLISH
     }
 }
 
@@ -43,13 +43,20 @@ data class AppStrings(
     val searchHistory: String,
     val suggestions: String,
     val recommendations: String,
+    val browseMoods: String,
     val recommendedTracks: String,
     val topResult: String,
     val filterAll: String,
     val filterSongs: String,
     val filterVideos: String,
     val filterAlbums: String,
+    val filterArtists: String,
+    val filterPlaylists: String,
     val noSearchResults: (String) -> String,
+    val viewGrid: String,
+    val viewList: String,
+    val loadingCollection: String,
+    val emptyCollection: String,
 
     // Library
     val libraryTitle: String,
@@ -81,6 +88,7 @@ data class AppStrings(
     val playNext: String,
     val addToQueue: String,
     val downloadOffline: String,
+    val cancelDownload: String,
     val deleteDownload: String,
     val saveToLiked: String,
     val removeFromLiked: String,
@@ -122,6 +130,14 @@ data class AppStrings(
     val settingsEngine: String,
     val confirmDelete: String,
 
+    // Bilingual Error Messages
+    val errPlaybackFailed: String,
+    val errStreamBlocked: String,
+    val errStreamLoadFailed: String,
+    val errDownloadIncomplete: String,
+    val errDownloadCancelled: (String) -> String,
+    val errSearchFailed: String,
+
     // Snackbars
     val msgPlayNext: (String) -> String,
     val msgAddedQueue: (String) -> String,
@@ -160,17 +176,24 @@ val IndonesianStrings = AppStrings(
     noTracksFound = "Tidak ada lagu ditemukan. Periksa koneksi internet Anda.",
     refresh = "Muat Ulang",
     searchTitle = "Cari",
-    searchPlaceholder = "Cari lagu, artis, atau album...",
+    searchPlaceholder = "Cari lagu, artis, album, atau playlist...",
     searchHistory = "Riwayat Pencarian",
     suggestions = "Saran Pencarian",
     recommendations = "Rekomendasi Populer",
+    browseMoods = "Jelajahi Mood & Genre",
     recommendedTracks = "Rekomendasi Lagu",
     topResult = "Hasil Teratas",
     filterAll = "Semua",
     filterSongs = "Lagu",
     filterVideos = "Video",
     filterAlbums = "Album",
+    filterArtists = "Artis",
+    filterPlaylists = "Playlist",
     noSearchResults = { q -> "Tidak ditemukan hasil untuk \"$q\"" },
+    viewGrid = "Tampilan Grid",
+    viewList = "Tampilan Daftar",
+    loadingCollection = "Memuat daftar lagu...",
+    emptyCollection = "Tidak ada lagu yang tersedia di koleksi ini.",
     libraryTitle = "Pustaka",
     tabAll = "Semua",
     liked = "Disukai",
@@ -198,6 +221,7 @@ val IndonesianStrings = AppStrings(
     playNext = "Putar Berikutnya",
     addToQueue = "Tambah ke Antrean",
     downloadOffline = "Unduh Offline",
+    cancelDownload = "Batalkan Unduhan",
     deleteDownload = "Hapus Unduhan",
     saveToLiked = "Simpan ke Disukai",
     removeFromLiked = "Hapus dari Disukai",
@@ -234,6 +258,12 @@ val IndonesianStrings = AppStrings(
     settingsVersion = "Versi Aplikasi",
     settingsEngine = "Mesin Audio",
     confirmDelete = "Hapus",
+    errPlaybackFailed = "Gagal memutar audio. Periksa koneksi internet lalu coba lagi.",
+    errStreamBlocked = "Stream audio ditolak server (HTTP 403). Coba lagi beberapa saat.",
+    errStreamLoadFailed = "Gagal memuat aliran audio.",
+    errDownloadIncomplete = "Unduhan tidak lengkap atau terputus.",
+    errDownloadCancelled = { t -> "Unduhan \"$t\" dibatalkan" },
+    errSearchFailed = "Pencarian gagal. Periksa koneksi internet Anda.",
     msgPlayNext = { t -> "\"$t\" akan diputar berikutnya" },
     msgAddedQueue = { t -> "\"$t\" ditambahkan ke antrean" },
     msgDownloading = { t -> "Mengunduh \"$t\"..." },
@@ -271,17 +301,24 @@ val EnglishStrings = AppStrings(
     noTracksFound = "No songs found. Please check your internet connection.",
     refresh = "Refresh",
     searchTitle = "Search",
-    searchPlaceholder = "Search songs, artists, or albums...",
+    searchPlaceholder = "Search songs, artists, albums, or playlists...",
     searchHistory = "Search history",
     suggestions = "Suggestions",
     recommendations = "Recommended searches",
+    browseMoods = "Browse Moods & Genres",
     recommendedTracks = "Recommended songs",
     topResult = "Top result",
     filterAll = "All",
     filterSongs = "Songs",
     filterVideos = "Videos",
     filterAlbums = "Albums",
+    filterArtists = "Artists",
+    filterPlaylists = "Playlists",
     noSearchResults = { q -> "No results found for \"$q\"" },
+    viewGrid = "Grid View",
+    viewList = "List View",
+    loadingCollection = "Loading tracks...",
+    emptyCollection = "No tracks found in this collection.",
     libraryTitle = "Your Library",
     tabAll = "All",
     liked = "Liked",
@@ -309,6 +346,7 @@ val EnglishStrings = AppStrings(
     playNext = "Play Next",
     addToQueue = "Add to Queue",
     downloadOffline = "Download Offline",
+    cancelDownload = "Cancel Download",
     deleteDownload = "Remove Download",
     saveToLiked = "Save to Liked",
     removeFromLiked = "Remove from Liked",
@@ -345,6 +383,12 @@ val EnglishStrings = AppStrings(
     settingsVersion = "App Version",
     settingsEngine = "Audio Engine",
     confirmDelete = "Delete",
+    errPlaybackFailed = "Unable to play audio. Please check your connection and try again.",
+    errStreamBlocked = "Audio stream was rejected by the server (HTTP 403). Please try again shortly.",
+    errStreamLoadFailed = "Failed to resolve audio stream.",
+    errDownloadIncomplete = "Download was incomplete or interrupted.",
+    errDownloadCancelled = { t -> "Download cancelled for \"$t\"" },
+    errSearchFailed = "Search failed. Please check your internet connection.",
     msgPlayNext = { t -> "\"$t\" will play next" },
     msgAddedQueue = { t -> "\"$t\" added to queue" },
     msgDownloading = { t -> "Downloading \"$t\"..." },
@@ -367,5 +411,4 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     AppLanguage.ENGLISH -> EnglishStrings
 }
 
-val LocalStrings = staticCompositionLocalOf<AppStrings> { IndonesianStrings }
-
+val LocalStrings = staticCompositionLocalOf<AppStrings> { EnglishStrings }

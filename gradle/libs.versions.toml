@@ -10,6 +10,7 @@ okhttp = "4.12.0"
 ktor = "3.4.0"
 coil = "3.2.0"
 palette = "1.0.0"
+profileinstaller = "1.4.1"
 serializationJson = "1.8.1"
 coroutines = "1.10.2"
 newpipeExtractor = "v0.26.1"
@@ -17,6 +18,7 @@ tubex = "v1.0.0"
 timber = "5.0.1"
 desugaring = "2.1.5"
 material = "1.12.0"
+junit = "4.13.2"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -24,6 +26,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -60,6 +63,7 @@ newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", versio
 tubex = { module = "com.github.ViviMusicGroup:tubex", version.ref = "tubex" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugaring" }
+junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

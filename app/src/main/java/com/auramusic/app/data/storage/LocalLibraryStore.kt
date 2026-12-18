@@ -1,6 +1,7 @@
 package com.auramusic.app.data.storage
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.auramusic.app.data.model.DownloadedTrack
 import com.auramusic.app.data.model.LocalPlaylist
 import com.auramusic.app.data.model.PlayStat
@@ -10,9 +11,16 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 
-class LocalLibraryStore(context: Context) {
-    private val prefs = context.getSharedPreferences("xivix_music_store", Context.MODE_PRIVATE)
-    private val legacyPrefs = context.getSharedPreferences("aura_music_store", Context.MODE_PRIVATE)
+class LocalLibraryStore internal constructor(
+    private val prefs: SharedPreferences,
+    private val legacyPrefs: SharedPreferences? = null,
+    private val fileExists: (String) -> Boolean = { path -> File(path).exists() }
+) {
+    constructor(context: Context) : this(
+        prefs = context.getSharedPreferences("xivix_music_store", Context.MODE_PRIVATE),
+        legacyPrefs = context.getSharedPreferences("aura_music_store", Context.MODE_PRIVATE)
+    )
+
     private val json = Json { ignoreUnknownKeys = true }
 
     init {
@@ -20,11 +28,12 @@ class LocalLibraryStore(context: Context) {
     }
 
     private fun migrateLegacyIfNeeded() {
-        if (!prefs.contains(KEY_FAVORITES) && legacyPrefs.contains(KEY_FAVORITES)) {
+        val legacy = legacyPrefs ?: return
+        if (!prefs.contains(KEY_FAVORITES) && legacy.contains(KEY_FAVORITES)) {
             prefs.edit()
-                .putString(KEY_FAVORITES, legacyPrefs.getString(KEY_FAVORITES, null))
-                .putString(KEY_RECENT, legacyPrefs.getString(KEY_RECENT, null))
-                .putString(KEY_SEARCHES, legacyPrefs.getString(KEY_SEARCHES, null))
+                .putString(KEY_FAVORITES, legacy.getString(KEY_FAVORITES, null))
+                .putString(KEY_RECENT, legacy.getString(KEY_RECENT, null))
+                .putString(KEY_SEARCHES, legacy.getString(KEY_SEARCHES, null))
                 .apply()
         }
     }
@@ -39,7 +48,7 @@ class LocalLibraryStore(context: Context) {
 
     fun getDownloadedTracks(): List<DownloadedTrack> {
         val list: List<DownloadedTrack> = readJsonList(KEY_DOWNLOADS)
-        val existing = list.filter { File(it.filePath).exists() }
+        val existing = list.filter { fileExists(it.filePath) }
         if (existing.size != list.size) {
             saveDownloadedTracks(existing)
         }
@@ -81,14 +90,12 @@ class LocalLibraryStore(context: Context) {
 
     fun clearRecentSearches() = prefs.edit().remove(KEY_SEARCHES).apply()
 
-    // Settings
-    fun getLanguage(): AppLanguage = AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, AppLanguage.INDONESIAN.code))
+    fun getLanguage(): AppLanguage = AppLanguage.fromCode(prefs.getString(KEY_LANGUAGE, AppLanguage.ENGLISH.code))
 
     fun setLanguage(language: AppLanguage) {
         prefs.edit().putString(KEY_LANGUAGE, language.code).apply()
     }
 
-    // Default false so XiviX's signature Midnight Black & Sapphire Blue shines first; user can toggle in Settings
     fun isDynamicAlbumThemeEnabled(): Boolean = prefs.getBoolean(KEY_DYNAMIC_THEME_V2, false)
 
     fun setDynamicAlbumThemeEnabled(enabled: Boolean) {

@@ -14,6 +14,8 @@ captures/
 
 # Local configuration (SDK paths, secrets, keystores)
 local.properties
+keystore.properties
+app/keystore/
 *.keystore
 *.jks
 
@@ -23,3 +25,4 @@ local.properties
 .vscode/
 .DS_Store
 Thumbs.db
+

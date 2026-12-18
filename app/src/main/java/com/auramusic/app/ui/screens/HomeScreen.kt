@@ -1,6 +1,7 @@
 package com.auramusic.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,10 +47,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.auramusic.app.R
 import com.auramusic.app.data.download.DownloadItemState
 import com.auramusic.app.data.model.Track
 import com.auramusic.app.player.PlaybackUiState
@@ -80,6 +83,7 @@ fun HomeScreen(
     onPlayNext: (Track) -> Unit,
     onAddToQueue: (Track) -> Unit,
     onDownloadTrack: (Track) -> Unit,
+    onCancelDownload: (Track) -> Unit,
     onDeleteDownload: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
     onToggleFavorite: (Track) -> Unit
@@ -130,25 +134,17 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        Color(0xFF2563EB),
-                                        Color(0xFF60A5FA)
-                                    )
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF05080D),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(36.dp)
                     ) {
-                        Text(
-                            text = "X",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
+                        Image(
+                            painter = painterResource(id = R.drawable.xivix_logo),
+                            contentDescription = "XiviX Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -381,6 +377,7 @@ fun HomeScreen(
                         onPlayNext = { onPlayNext(track) },
                         onAddToQueue = { onAddToQueue(track) },
                         onDownload = { onDownloadTrack(track) },
+                        onCancelDownload = { onCancelDownload(track) },
                         onDeleteDownload = { onDeleteDownload(track) },
                         onAddToPlaylist = { onAddToPlaylist(track) },
                         onToggleFavorite = { onToggleFavorite(track) }
